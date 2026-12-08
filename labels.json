@@ -197,6 +197,18 @@
         "color": "2EA043",
         "description": "Approved review: a bot applies it in a translation pull request"
       }
+    ],
+    "trueberryless/skytick.dev": [
+      {
+        "name": "translation",
+        "color": "1D76DB",
+        "description": "Translation reviews and fixes"
+      },
+      {
+        "name": "translation-approved",
+        "color": "2EA043",
+        "description": "Approved review: a bot applies it in a translation pull request"
+      }
     ]
   }
 }
