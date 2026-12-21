@@ -29,6 +29,7 @@ function getCommonOperations(
   const isOxfmt = repository.formatter === "oxfmt";
 
   return [
+    copy(".node-version", ".node-version", props),
     copy(".github/labeler.yaml", ".github/labeler.yaml", props),
     copy(".github/renovate.json", ".github/renovate.json", props),
     copy(
