@@ -62,6 +62,8 @@ function getCommonOperations(
           addMissingLines(".prettierignore", ".prettierignore", props),
         ]),
     remove(".github/CODEOWNERS"),
+    remove(".github/FUNDING.yaml"),
+    remove(".github/FUNDING.yml"),
     remove(".github/renovate.json5"),
     remove(".github/workflows/tangle.yaml"),
   ];
