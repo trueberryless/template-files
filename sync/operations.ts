@@ -20,6 +20,7 @@ import { renderTemplate } from "./props.ts";
 import { type FileKind, mergeValues } from "./three-way-values.ts";
 import { type MergeResult, mergeSyncedFile } from "./three-way.ts";
 import type { Operation, Props } from "./types.ts";
+import { keepHigherVersions } from "./versions.ts";
 
 export interface SyncContext {
   /** The hash of each target as the lock file recorded it at the last sync. */
@@ -97,22 +98,32 @@ export function applyOperation(
 
     if (base !== undefined) {
       const kind: FileKind = operation.type === "merge-json" ? "json" : "yaml";
-      const { content, conflicts } = mergeStructuredText(
-        existing,
-        base,
-        template,
-        kind
-      );
+      const merged = mergeStructuredText(existing, base, template, kind);
+      const { conflicts } = merged;
+      const content =
+        kind === "json"
+          ? keepVersions(existing, merged.content)
+          : merged.content;
 
       writeFileSync(target, content);
       return { keyConflicts: conflicts, theirs: content };
     }
   }
 
-  const content = getContent(operation.type, existing, template);
+  let content = getContent(operation.type, existing, template);
+
+  if (operation.type === "merge-json" && existing !== undefined) {
+    content = keepVersions(existing, content);
+  }
 
   writeFileSync(target, content);
   return { theirs: content };
+}
+
+function keepVersions(ours: string, merged: string) {
+  const value = keepHigherVersions(JSON.parse(ours), JSON.parse(merged));
+
+  return `${JSON.stringify(value, undefined, 2)}\n`;
 }
 
 function mergeStructuredText(
