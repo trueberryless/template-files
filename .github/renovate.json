@@ -1,4 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>trueberryless/renovate-config"]
+  "extends": ["github>trueberryless/renovate-config"],
+  "npm": {
+    "managerFilePatterns": ["/^templates/package\\.json/.+\\.package\\.json$/"]
+  },
+  "packageRules": [
+    { "matchManagers": ["nodenv"], "enabled": true },
+    {
+      "matchPackageNames": ["pnpm"],
+      "matchDepTypes": ["packageManager"],
+      "enabled": true
+    }
+  ]
 }
