@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import sortPackageJson from "sort-package-json";
 
 import type { Repository } from "./config.ts";
-import { createFormatter, detectFormatter } from "./formatter.ts";
+import { type Format, createFormatter, detectFormatter } from "./formatter.ts";
 import {
   cloneRepository,
   commitChanges,
@@ -160,6 +160,10 @@ export function applySync(repository: Repository, checkout: string) {
       install(checkout);
     }
 
+    if (context.format) {
+      formatManifests(operations, checkout, context.format);
+    }
+
     writeLockFile(checkout, operations, templateVersions, conflicts.length > 0);
 
     return { conflicts, warnings };
@@ -214,6 +218,28 @@ function install(directory: string) {
     ["install", "--no-frozen-lockfile", "--ignore-scripts"],
     directory
   );
+}
+
+/** Sorting `package.json` files and installing rewrite manifests after they were formatted. */
+function formatManifests(
+  operations: Operation[],
+  checkout: string,
+  format: Format
+) {
+  const targets = new Set(
+    operations
+      .map(({ target }) => target)
+      .filter((target) => /(package\.json|pnpm-workspace\.yaml)$/.test(target))
+  );
+
+  for (const target of targets) {
+    if (run("git", ["status", "--porcelain", "--", target], checkout) === "") {
+      continue;
+    }
+
+    const path = join(checkout, target);
+    writeFileSync(path, format(readFileSync(path, "utf8"), target));
+  }
 }
 
 function sortPackageJsonFiles(operations: Operation[], checkout: string) {
