@@ -78,6 +78,7 @@ function getPresetOperations(
         mergeJson("package.json/definition.package.json", PACKAGE_JSON, props),
         ...getRootPackageOperations(repository, props),
         mergeYaml("pnpm-workspace/site.yaml", "pnpm-workspace.yaml", props),
+        pruneReleaseAgeExcludes(),
         replaceLicense("README.md", "README.md", props),
       ];
     }
@@ -111,6 +112,7 @@ function getPresetOperations(
         ),
         replaceLicense("README.md", `${packagePath}/README.md`, props),
         mergeYaml("pnpm-workspace/plugin.yaml", "pnpm-workspace.yaml", props),
+        pruneReleaseAgeExcludes(),
       ];
     }
     case "tooling": {
@@ -121,6 +123,7 @@ function getPresetOperations(
         mergeJson("package.json/changeset.package.json", PACKAGE_JSON, props),
         ...getRootPackageOperations(repository, props),
         mergeYaml("pnpm-workspace/site.yaml", "pnpm-workspace.yaml", props),
+        pruneReleaseAgeExcludes(),
         replaceLicense("README.md", "README.md", props),
       ];
     }
@@ -198,6 +201,14 @@ function replaceLicense(
   props: Props
 ): Operation {
   return { props, source, target, type: "replace-license" };
+}
+
+function pruneReleaseAgeExcludes(): Operation {
+  return {
+    key: "minimumReleaseAgeExclude",
+    target: "pnpm-workspace.yaml",
+    type: "prune-yaml-list",
+  };
 }
 
 function remove(target: string): Operation {

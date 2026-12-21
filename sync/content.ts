@@ -1,4 +1,4 @@
-import { parse, stringify } from "yaml";
+import { isScalar, isSeq, parse, parseDocument, stringify } from "yaml";
 
 type JsonObject = Record<string, unknown>;
 
@@ -53,6 +53,25 @@ function mergeYamlDefaults(existing: unknown, defaults: unknown): unknown {
   }
 
   return existing ?? defaults;
+}
+
+/** Removes the version-pinned entries (`name@1.2.3`) of a list, keeping name patterns. */
+export function pruneYamlList(text: string, key: string) {
+  const document = parseDocument(text);
+  const list = document.get(key);
+  if (!isSeq(list)) return text;
+
+  const kept = list.items.filter((item) => {
+    const value = isScalar(item) ? item.value : item;
+
+    return !(typeof value === "string" && /^@?[^@]+@\d/.test(value));
+  });
+  if (kept.length === list.items.length) return text;
+
+  list.items = kept;
+  if (kept.length === 0) document.delete(key);
+
+  return document.toString({ lineWidth: 0 });
 }
 
 export function addMissingLines(

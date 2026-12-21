@@ -13,6 +13,7 @@ import {
   addMissingLines,
   mergeJsonText,
   mergeYamlText,
+  pruneYamlList,
   replaceSection,
 } from "./content.ts";
 import { mergeTextFiles } from "./git.ts";
@@ -47,6 +48,14 @@ export function applyOperation(
 
   if (operation.type === "delete") {
     rmSync(target, { force: true });
+    return {};
+  }
+
+  if (operation.type === "prune-yaml-list") {
+    if (existsSync(target)) {
+      const content = readFileSync(target, "utf8");
+      writeFileSync(target, pruneYamlList(content, operation.key));
+    }
     return {};
   }
 
@@ -149,7 +158,7 @@ function mergeStructuredText(
 }
 
 function getContent(
-  type: Exclude<Operation["type"], "delete" | "ci">,
+  type: Exclude<Operation["type"], "delete" | "ci" | "prune-yaml-list">,
   existing: string | undefined,
   template: string
 ) {
