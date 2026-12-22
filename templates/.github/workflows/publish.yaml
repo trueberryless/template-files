@@ -92,6 +92,7 @@ jobs:
       contents: read
     outputs:
       IMAGE_TAG: ${{ env.IMAGE_TAG }}
+      is-published: ${{ steps.npm.outputs.is-published }}
     steps:
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -104,17 +105,19 @@ jobs:
           VERSION=$(jq -r '.version' packages/<%= packageDirectory %>/package.json)
           echo "IMAGE_TAG=$VERSION" >> "$GITHUB_ENV"
 
+      - name: Check whether the version is on npm
+        id: npm
+        run: |
+          NAME=$(jq -r '.name' packages/<%= packageDirectory %>/package.json)
+          if [ -n "$(npm view "$NAME@$IMAGE_TAG" version)" ]; then
+            echo "is-published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is-published=false" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
-    needs: [changes, changesets, image-tag]
-    if: >
-      (
-        needs.changesets.outputs.has-changesets == 'false' &&
-        (
-          contains(github.event.head_commit.message, 'deploy') ||
-          contains(github.event.head_commit.message, 'release')
-        )
-      ) ||
-      github.event_name == 'workflow_dispatch'
+    needs: [changes, image-tag]
+    if: needs.image-tag.outputs.is-published == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: read
