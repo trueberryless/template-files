@@ -72,36 +72,20 @@ export function upsertPullRequest(
   cwd: string,
   notes?: string
 ) {
+  const body = [
+    `This PR syncs the specified GitHub template files from the [central repository](https://github.com/${TEMPLATE_REPOSITORY}).`,
+    "",
+    "### Changes:",
+    changelogEntry,
+    ...(notes ? ["", notes] : []),
+  ].join("\n");
   const existing = findOpenPullRequest(repository, cwd);
 
   if (existing) {
-    const body = run(
-      "gh",
-      [
-        "pr",
-        "view",
-        existing,
-        "--repo",
-        repository,
-        "--json",
-        "body",
-        "--jq",
-        ".body",
-      ],
-      cwd
-    );
-
+    // Every sync recreates the branch, so entries of an earlier sync no longer apply.
     run(
       "gh",
-      [
-        "pr",
-        "edit",
-        existing,
-        "--repo",
-        repository,
-        "--body",
-        [body, changelogEntry, notes].filter(Boolean).join("\n"),
-      ],
+      ["pr", "edit", existing, "--repo", repository, "--body", body],
       cwd
     );
 
@@ -121,14 +105,6 @@ export function upsertPullRequest(
       cwd
     );
   }
-
-  const body = [
-    `This PR syncs the specified GitHub template files from the [central repository](https://github.com/${TEMPLATE_REPOSITORY}).`,
-    "",
-    "### Changes:",
-    changelogEntry,
-    ...(notes ? ["", notes] : []),
-  ].join("\n");
 
   return run(
     "gh",

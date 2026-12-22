@@ -1,6 +1,12 @@
 name: Merge sync pull requests
 
 on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_run:
+    workflows: [Update Template Files Across Repos]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       dry-run:
@@ -16,13 +22,24 @@ on:
           - merge
           - rebase
 
+concurrency:
+  group: merge-sync-prs
+
+permissions:
+  contents: read
+
 jobs:
   prepare-owners:
     name: Prepare owners
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     outputs:
       owners: ${{ steps.owners.outputs.owners }}
     steps:
+      - name: Wait for the checks of the sync pull requests
+        if: github.event_name == 'workflow_run'
+        run: sleep 1200
+
       - name: Checkout current repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +87,6 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry-run }}
           GH_TOKEN: ${{ steps.generate_token.outputs.token }}
-          MERGE_METHOD: ${{ inputs.merge-method }}
+          MERGE_METHOD: ${{ inputs.merge-method || 'squash' }}
           OWNER: ${{ matrix.owner }}
         run: pnpm merge
