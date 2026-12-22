@@ -12,7 +12,6 @@ concurrency:
 
 env:
   IMAGE_NAME: <%= repositoryName %>
-  NODE_VERSION: 24.14.1
 
 jobs:
   changes:
@@ -54,7 +53,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
           cache: "pnpm"
 
       - name: Install Dependencies
@@ -124,7 +123,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
           cache: "pnpm"
           registry-url: "https://registry.npmjs.org"
 
