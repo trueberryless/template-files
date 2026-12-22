@@ -3,18 +3,23 @@ name: Update Template Files Across Repos
 on:
   push:
     branches: [main]
+    paths:
+      - package.json
+      - repositories.json
+      - sync/**
+      - templates/**
   workflow_dispatch:
 
-env:
-  IMAGE_NAME: template-files
-  NODE_VERSION: 24.14.1
+concurrency:
+  group: sync
+
+permissions:
+  contents: read
 
 jobs:
   changesets:
     name: Changesets
     runs-on: ubuntu-latest
-    outputs:
-      has-changesets: ${{ steps.changesets.outputs.has-changesets }}
     permissions:
       contents: write
       pull-requests: write
@@ -39,7 +44,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
           cache: "pnpm"
 
       - name: Install Dependencies
@@ -60,7 +65,7 @@ jobs:
         run: |
           git checkout changeset-release/main
           VERSION=$(node -p "require('./package.json').version")
-          git commit --amend -m "ci: release ${{ env.IMAGE_NAME }} v$VERSION" --no-edit
+          git commit --amend -m "ci: release template-files v$VERSION" --no-edit
           git push origin changeset-release/main:changeset-release/main --force
 
   prepare-matrix:
@@ -80,20 +85,12 @@ jobs:
 
   sync:
     name: Sync ${{ matrix.repository }}
-    needs: [changesets, prepare-matrix]
+    needs: prepare-matrix
     strategy:
       fail-fast: false
       matrix:
         repository: ${{ fromJson(needs.prepare-matrix.outputs.repositories) }}
-    if: >
-      (
-        needs.changesets.outputs.has-changesets == 'false' &&
-        (
-          contains(github.event.head_commit.message, 'deploy') ||
-          contains(github.event.head_commit.message, 'release')
-        )
-      ) ||
-      github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || vars.SYNC_ENABLED == 'true'
     uses: ./.github/workflows/sync-repository.yaml
     with:
       repository: ${{ matrix.repository }}
@@ -115,7 +112,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
           cache: "pnpm"
 
       - name: Install Dependencies
@@ -142,24 +139,9 @@ jobs:
       - name: Display summary in the GitHub Actions summary
         run: cat summary/final_summary.md >> "$GITHUB_STEP_SUMMARY"
 
-  image-tag:
-    name: Image Tag
-    runs-on: ubuntu-latest
-    outputs:
-      IMAGE_TAG: ${{ env.IMAGE_TAG }}
-    steps:
-      - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Read version from package.json
-        id: get_version
-        run: |
-          VERSION=$(jq -r '.version' package.json)
-          echo "IMAGE_TAG=$VERSION" >> "$GITHUB_ENV"
-
   release:
     name: Release
-    needs: [sync, image-tag, summarize]
+    needs: [sync, summarize]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -167,11 +149,15 @@ jobs:
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Read version from package.json
+        id: version
+        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+
       - id: extract-changelog
         uses: sean0x42/markdown-extract@7b185cbe85263116bbf741e739e7198ba86465dc # v2.1.0
         with:
           file: CHANGELOG.md
-          pattern: ${{ needs.image-tag.outputs.IMAGE_TAG }}
+          pattern: ${{ steps.version.outputs.version }}
 
       - name: Download summary artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -186,10 +172,10 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_ENV"
 
-      - uses: ncipollo/release-action@v1
+      - uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         id: create_release
         with:
-          tag: ${{ env.IMAGE_NAME }}@${{ needs.image-tag.outputs.IMAGE_TAG }}
+          tag: template-files@${{ steps.version.outputs.version }}
           makeLatest: true
           body: |
             ${{ steps.extract-changelog.outputs.markdown }}
