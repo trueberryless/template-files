@@ -12,3 +12,6 @@ allowBuilds:
 
 trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 43200
+# Switched from token to trusted publishing at 2.31.1, which `no-downgrade` flags for older versions.
+trustPolicyExclude:
+  - "@netlify/serverless-functions-api"
