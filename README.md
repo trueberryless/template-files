@@ -32,11 +32,18 @@ Each sync also writes `.github/template-files.json` into the repository. It reco
 Files are synced in one of these ways:
 
 - **copy**: the file is replaced, unless the repository changed it since the last sync (see above).
-- **merge-json**: the template is deep-merged into the existing file and its values win (`package.json`). With a lock file, keys you changed since the last sync stay, see the [three-way sync](./docs/three-way-sync.md).
+- **merge-json**: the template is deep-merged into the existing file and its values win (`package.json`), except that dependency and `packageManager` versions are never lowered. With a lock file, keys you changed since the last sync stay, see the [three-way sync](./docs/three-way-sync.md).
 - **merge-yaml**: the template provides defaults, existing values win and lists are unioned (`pnpm-workspace.yaml`). With a lock file, values the template changed reach keys you left as they were.
 - **add-missing-lines**: missing patterns are appended, existing lines are kept (`.gitignore`, `.prettierignore`).
 - **replace-license**: only the `## License` section of a README is replaced.
-- **delete**: obsolete files are removed.
+- **prune-yaml-list**: version-pinned entries (`name@1.2.3`) are removed from `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, name patterns stay.
+- **delete**: obsolete files are removed, including `.github/FUNDING.yml` and `.github/FUNDING.yaml`, which the account-level `.github` repository provides.
+
+The template side of every file is run through the repository's own Prettier or oxfmt before it is merged and hashed, so formatting it doesn't undo the next sync.
+
+Every repository gets [`.node-version`](./templates/.node-version), the single place its workflows read the Node version from.
+
+`pnpm sync:dry` applies every repository's sync to a temporary copy without pushing, lists the changed files and fails on any version downgrade. It copies the clones in `REPOSITORIES_DIR` without touching them and clones the others from GitHub. `--apply-dir <dir>` keeps the copies, and `--check` also installs each copy and runs its `check`, `lint`, `test` and `build` scripts.
 
 ## Workflows
 
