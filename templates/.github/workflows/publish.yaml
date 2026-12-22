@@ -17,6 +17,8 @@ jobs:
   changes:
     name: Filter
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       package: ${{ steps.filter.outputs.package }}
     steps:
@@ -45,7 +47,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Setup PNPM
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -71,6 +73,8 @@ jobs:
 
       - name: Get published version
         if: steps.changesets.outputs.has-changesets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -78,11 +82,14 @@ jobs:
           VERSION=$(node -p "require('./packages/<%= packageDirectory %>/package.json').version")
           NAME=$(node -p "require('./packages/<%= packageDirectory %>/package.json').name")
           git commit --amend -m "ci: release $NAME v$VERSION" --no-edit
+          gh auth setup-git
           git push origin changeset-release/main:changeset-release/main --force
 
   image-tag:
     name: Image Tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       IMAGE_TAG: ${{ env.IMAGE_TAG }}
     steps:
@@ -95,7 +102,7 @@ jobs:
         id: get_version
         run: |
           VERSION=$(jq -r '.version' packages/<%= packageDirectory %>/package.json)
-          echo "IMAGE_TAG=$VERSION" >> $GITHUB_ENV
+          echo "IMAGE_TAG=$VERSION" >> "$GITHUB_ENV"
 
   publish:
     needs: [changes, changesets, image-tag]
@@ -110,7 +117,7 @@ jobs:
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,7 +159,7 @@ jobs:
           file: packages/<%= packageDirectory %>/CHANGELOG.md
           pattern: ${{ needs.image-tag.outputs.IMAGE_TAG }}
 
-      - uses: ncipollo/release-action@v1
+      - uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         id: create_release
         with:
           tag: ${{ env.IMAGE_NAME }}@${{ needs.image-tag.outputs.IMAGE_TAG }}
