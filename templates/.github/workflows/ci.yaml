@@ -44,9 +44,13 @@ jobs:
 
       - name: Typecheck
         run: pnpm check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Build
         run: pnpm build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   test:
     name: Unit and integration tests
@@ -68,6 +72,8 @@ jobs:
 
       - name: Test with coverage
         run: pnpm test:coverage
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload coverage report
         if: ${{ !cancelled() }}
@@ -112,9 +118,13 @@ jobs:
 
       - name: Build
         run: pnpm build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Run Playwright
         run: pnpm exec playwright test
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload Playwright report
         if: ${{ failure() }}
