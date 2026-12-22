@@ -1,4 +1,5 @@
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -11,6 +12,7 @@ import { join, resolve } from "node:path";
 import sortPackageJson from "sort-package-json";
 
 import type { Repository } from "./config.ts";
+import { type Format, createFormatter, detectFormatter } from "./formatter.ts";
 import {
   cloneRepository,
   commitChanges,
@@ -64,64 +66,8 @@ export function syncRepository(
     );
     createBranch(checkout, getBranchName());
 
-    const operations = getOperations(repository);
-    const context = createSyncContext(readLockFile(checkout));
-    const templateVersions = new Map<string, string>();
-    const conflicts: string[] = [];
-
-    for (const operation of operations) {
-      const result = applyOperation(
-        operation,
-        TEMPLATES_PATH,
-        checkout,
-        context
-      );
-
-      if (result.keyConflicts && result.keyConflicts.length > 0) {
-        conflicts.push(
-          formatKeyConflicts(operation.target, result.keyConflicts)
-        );
-      }
-
-      if (operation.type === "copy" && result.theirs !== undefined) {
-        templateVersions.set(operation.target, result.theirs);
-
-        if (result.merge?.type === "conflict") {
-          const base = context.renderBase(operation.source, operation.props);
-          conflicts.push(
-            formatConflict(
-              operation.target,
-              diffTexts(
-                base ?? result.merge.content,
-                result.theirs,
-                operation.target
-              )
-            )
-          );
-        }
-      }
-    }
-
-    const packageJsonTargets = new Set(
-      operations
-        .filter(({ target }) => target.endsWith("package.json"))
-        .map(({ target }) => target)
-    );
-
-    for (const target of packageJsonTargets) {
-      const path = join(checkout, target);
-      writeFileSync(path, sortPackageJson(readFileSync(path, "utf8")));
-    }
-
-    if (hasChangedFile(checkout, "package.json")) {
-      run(
-        "pnpm",
-        ["install", "--no-frozen-lockfile", "--ignore-scripts"],
-        checkout
-      );
-    }
-
-    writeLockFile(checkout, operations, templateVersions, conflicts.length > 0);
+    const { conflicts, warnings } = applySync(repository, checkout);
+    for (const warning of warnings) console.warn(warning);
 
     const changedFiles = stageChanges(checkout).length;
 
@@ -156,6 +102,156 @@ export function syncRepository(
     return { changedFiles, pullRequestUrl, repository: repository.name };
   } finally {
     rmSync(workspace, { force: true, recursive: true });
+  }
+}
+
+/** Applies every operation of a repository to its checkout, without committing or pushing anything. */
+export function applySync(repository: Repository, checkout: string) {
+  const operations = getOperations(repository);
+  const context = createSyncContext(readLockFile(checkout));
+  const warnings: string[] = [];
+  const format = prepareFormatter(operations, context, checkout, (warning) =>
+    warnings.push(warning)
+  );
+  if (format) context.format = format.format;
+
+  try {
+    const templateVersions = new Map<string, string>();
+    const conflicts: string[] = [];
+
+    for (const operation of operations) {
+      const result = applyOperation(
+        operation,
+        TEMPLATES_PATH,
+        checkout,
+        context
+      );
+
+      if (result.keyConflicts && result.keyConflicts.length > 0) {
+        conflicts.push(
+          formatKeyConflicts(operation.target, result.keyConflicts)
+        );
+      }
+
+      if (operation.type === "copy" && result.theirs !== undefined) {
+        templateVersions.set(operation.target, result.theirs);
+
+        if (result.merge?.type === "conflict") {
+          const base = context.renderBase(operation.source, operation.props);
+          conflicts.push(
+            formatConflict(
+              operation.target,
+              diffTexts(
+                base === undefined
+                  ? result.merge.content
+                  : (context.format?.(base, operation.target) ?? base),
+                result.theirs,
+                operation.target
+              )
+            )
+          );
+        }
+      }
+    }
+
+    sortPackageJsonFiles(operations, checkout);
+
+    if (hasChangedFile(checkout, "package.json")) {
+      install(checkout);
+    }
+
+    if (context.format) {
+      formatManifests(operations, checkout, context.format);
+    }
+
+    writeLockFile(checkout, operations, templateVersions, conflicts.length > 0);
+
+    return { conflicts, warnings };
+  } finally {
+    format?.dispose();
+  }
+}
+
+/**
+ * Installs a synced copy of the repository, so files are formatted with the formatter, plugins and config the
+ * repository has after the sync.
+ */
+function prepareFormatter(
+  operations: Operation[],
+  context: SyncContext,
+  checkout: string,
+  warn: (warning: string) => void
+) {
+  const directory = mkdtempSync(join(tmpdir(), "format-"));
+  const dispose = () => rmSync(directory, { force: true, recursive: true });
+
+  try {
+    cpSync(checkout, directory, { recursive: true, verbatimSymlinks: true });
+
+    for (const operation of operations) {
+      applyOperation(operation, TEMPLATES_PATH, directory, context);
+    }
+
+    const formatter = detectFormatter(directory);
+
+    if (formatter) {
+      install(directory);
+
+      return {
+        dispose,
+        format: createFormatter(directory, formatter, warn),
+      };
+    }
+  } catch (error) {
+    warn(
+      `Files are not formatted: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+
+  dispose();
+  return undefined;
+}
+
+function install(directory: string) {
+  run(
+    "pnpm",
+    ["install", "--no-frozen-lockfile", "--ignore-scripts"],
+    directory
+  );
+}
+
+/** Sorting `package.json` files and installing rewrite manifests after they were formatted. */
+function formatManifests(
+  operations: Operation[],
+  checkout: string,
+  format: Format
+) {
+  const targets = new Set(
+    operations
+      .map(({ target }) => target)
+      .filter((target) => /(package\.json|pnpm-workspace\.yaml)$/.test(target))
+  );
+
+  for (const target of targets) {
+    if (run("git", ["status", "--porcelain", "--", target], checkout) === "") {
+      continue;
+    }
+
+    const path = join(checkout, target);
+    writeFileSync(path, format(readFileSync(path, "utf8"), target));
+  }
+}
+
+function sortPackageJsonFiles(operations: Operation[], checkout: string) {
+  const targets = new Set(
+    operations
+      .filter(({ target }) => target.endsWith("package.json"))
+      .map(({ target }) => target)
+  );
+
+  for (const target of targets) {
+    const path = join(checkout, target);
+    writeFileSync(path, sortPackageJson(readFileSync(path, "utf8")));
   }
 }
 

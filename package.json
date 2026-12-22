@@ -22,10 +22,12 @@
     "merge": "node sync/merge-all.ts",
     "report": "node sync/report.ts",
     "sync": "node sync/index.ts",
+    "sync:dry": "node sync/dry-run.ts",
     "test": "vitest run",
     "version": "pnpm changeset version && pnpm i --no-frozen-lockfile"
   },
   "dependencies": {
+    "semver": "^7.8.6",
     "sort-package-json": "^4.2.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
@@ -35,6 +37,7 @@
     "@changesets/cli": "^3.2.0",
     "@trivago/prettier-plugin-sort-imports": "6.1.2",
     "@types/node": "^26.6.12",
+    "@types/semver": "^7.8.0",
     "oxlint": "^1.98.0",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",

@@ -45,7 +45,7 @@ describe('getOperations', () => {
     const repository = repositories.find((candidate) => candidate.name === name)!
 
     for (const operation of getOperations(repository)) {
-      if (operation.type === 'delete') {
+      if (!('source' in operation)) {
         continue
       }
 

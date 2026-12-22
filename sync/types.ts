@@ -9,6 +9,7 @@ export type Operation =
   | { type: "merge-yaml"; source: string; target: string; props: Props }
   | { type: "add-missing-lines"; source: string; target: string; props: Props }
   | { type: "replace-license"; source: string; target: string; props: Props }
+  | { type: "prune-yaml-list"; target: string; key: string }
   | { type: "delete"; target: string };
 
 export interface SyncSummary {

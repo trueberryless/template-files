@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { addMissingLines, mergeDeep, mergeJsonText, mergeYamlText, replaceSection } from './content.ts'
+import { addMissingLines, mergeDeep, mergeJsonText, mergeYamlText, replaceSection, pruneYamlList } from './content.ts'
 
 describe('mergeDeep', () => {
   test('merges nested objects and lets the override win', () => {
@@ -75,3 +75,27 @@ describe('replaceSection', () => {
     expect(replaceSection('# Title\n', template, 'License')).toBe('# Title\n\n## License\n\nMIT\n')
   })
 })
+
+describe("pruneYamlList", () => {
+  test("removes version pins and keeps name patterns", () => {
+    const text = [
+      "# keep",
+      "exclude:",
+      '  - "@vitest/spy@5.0.3"',
+      "  - vitest@5.0.3 || 5.0.4",
+      '  - "@astrojs/*"',
+      "  - knip",
+      "",
+    ].join("\n");
+
+    expect(pruneYamlList(text, "exclude")).toBe(
+      '# keep\nexclude:\n  - "@astrojs/*"\n  - knip\n'
+    );
+  });
+
+  test("removes an emptied list", () => {
+    expect(pruneYamlList("a: 1\nexclude:\n  - knip@1.0.0\n", "exclude")).toBe(
+      "a: 1\n"
+    );
+  });
+});

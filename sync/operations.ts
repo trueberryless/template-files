@@ -13,17 +13,22 @@ import {
   addMissingLines,
   mergeJsonText,
   mergeYamlText,
+  pruneYamlList,
   replaceSection,
 } from "./content.ts";
+import type { Format } from "./formatter.ts";
 import { mergeTextFiles } from "./git.ts";
 import { renderTemplate } from "./props.ts";
 import { type FileKind, mergeValues } from "./three-way-values.ts";
 import { type MergeResult, mergeSyncedFile } from "./three-way.ts";
 import type { Operation, Props } from "./types.ts";
+import { keepHigherVersions } from "./versions.ts";
 
 export interface SyncContext {
   /** The hash of each target as the lock file recorded it at the last sync. */
   baseHashes: Record<string, string>;
+  /** Formats content the way the repository's formatter would, so the next format run leaves it alone. */
+  format?: Format;
   /** Renders a template source as it was at the last sync. */
   renderBase: (source: string, props: Props) => string | undefined;
 }
@@ -44,8 +49,20 @@ export function applyOperation(
 ): OperationResult {
   const target = join(targetPath, operation.target);
 
+  const format = (content: string) =>
+    context?.format?.(content, operation.target) ?? content;
+
   if (operation.type === "delete") {
     rmSync(target, { force: true });
+    return {};
+  }
+
+  if (operation.type === "prune-yaml-list") {
+    if (existsSync(target)) {
+      const content = readFileSync(target, "utf8");
+      const pruned = pruneYamlList(content, operation.key);
+      if (pruned !== content) writeFileSync(target, format(pruned));
+    }
     return {};
   }
 
@@ -60,32 +77,39 @@ export function applyOperation(
   mkdirSync(dirname(target), { recursive: true });
 
   if (operation.type === "ci") {
-    const content = adaptCiWorkflow(template, readProject(targetPath));
+    const adapted = adaptCiWorkflow(template, readProject(targetPath));
 
-    if (content === undefined) {
+    if (adapted === undefined) {
       // Only remove a workflow an earlier sync wrote, never one the repository added itself.
       if (context?.baseHashes[operation.target])
         rmSync(target, { force: true });
       return {};
     }
 
+    const content = format(adapted);
+
     writeFileSync(target, content);
     return { theirs: content };
   }
 
   if (operation.type === "copy" && context) {
+    const theirs = format(template);
     const merge = mergeSyncedFile(
       {
         baseHash: context.baseHashes[operation.target],
-        getBase: () => context.renderBase(operation.source, operation.props),
+        getBase: () => {
+          const base = context.renderBase(operation.source, operation.props);
+
+          return base === undefined ? undefined : format(base);
+        },
         ours: existing,
-        theirs: template,
+        theirs,
       },
       mergeTextFiles
     );
 
     writeFileSync(target, merge.content);
-    return { merge, theirs: template };
+    return { merge, theirs };
   }
 
   if (
@@ -97,11 +121,12 @@ export function applyOperation(
 
     if (base !== undefined) {
       const kind: FileKind = operation.type === "merge-json" ? "json" : "yaml";
-      const { content, conflicts } = mergeStructuredText(
-        existing,
-        base,
-        template,
-        kind
+      const merged = mergeStructuredText(existing, base, template, kind);
+      const { conflicts } = merged;
+      const content = format(
+        kind === "json"
+          ? keepVersions(existing, merged.content)
+          : merged.content
       );
 
       writeFileSync(target, content);
@@ -109,10 +134,24 @@ export function applyOperation(
     }
   }
 
-  const content = getContent(operation.type, existing, template);
+  let content = getContent(operation.type, existing, template);
+
+  if (operation.type === "merge-json" && existing !== undefined) {
+    content = keepVersions(existing, content);
+  }
+
+  if (operation.type === "merge-json" || operation.type === "merge-yaml") {
+    content = format(content);
+  }
 
   writeFileSync(target, content);
   return { theirs: content };
+}
+
+function keepVersions(ours: string, merged: string) {
+  const value = keepHigherVersions(JSON.parse(ours), JSON.parse(merged));
+
+  return `${JSON.stringify(value, undefined, 2)}\n`;
 }
 
 function mergeStructuredText(
@@ -138,7 +177,7 @@ function mergeStructuredText(
 }
 
 function getContent(
-  type: Exclude<Operation["type"], "delete" | "ci">,
+  type: Exclude<Operation["type"], "delete" | "ci" | "prune-yaml-list">,
   existing: string | undefined,
   template: string
 ) {
