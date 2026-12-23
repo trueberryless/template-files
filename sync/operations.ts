@@ -19,6 +19,7 @@ import {
 } from "./content.ts";
 import type { Format } from "./formatter.ts";
 import { mergeTextFiles } from "./git.ts";
+import { getExtraIgnorePatterns, removePrettier } from "./prettier.ts";
 import { renderTemplate } from "./props.ts";
 import { type FileKind, mergeValues } from "./three-way-values.ts";
 import { type MergeResult, mergeSyncedFile } from "./three-way.ts";
@@ -63,6 +64,40 @@ export function applyOperation(
       const content = readFileSync(target, "utf8");
       const pruned = pruneYamlList(content, operation.key);
       if (pruned !== content) writeFileSync(target, format(pruned));
+    }
+    return {};
+  }
+
+  if (operation.type === "remove-prettier") {
+    if (existsSync(target)) {
+      const content = readFileSync(target, "utf8");
+      const removed = removePrettier(content);
+      if (removed !== content) writeFileSync(target, removed);
+    }
+    return {};
+  }
+
+  if (operation.type === "move-ignore-patterns") {
+    const ignorePath = join(targetPath, operation.source);
+
+    if (existsSync(ignorePath) && existsSync(target)) {
+      const patterns = getExtraIgnorePatterns(
+        readFileSync(ignorePath, "utf8"),
+        readFileSync(join(templatesPath, operation.source), "utf8")
+      );
+
+      if (patterns.length > 0) {
+        const config = JSON.parse(readFileSync(target, "utf8")) as {
+          ignorePatterns?: string[];
+        };
+        config.ignorePatterns = [
+          ...new Set([...(config.ignorePatterns ?? []), ...patterns]),
+        ];
+        writeFileSync(
+          target,
+          format(`${JSON.stringify(config, undefined, 2)}\n`)
+        );
+      }
     }
     return {};
   }
@@ -178,7 +213,14 @@ function mergeStructuredText(
 }
 
 function getContent(
-  type: Exclude<Operation["type"], "delete" | "ci" | "prune-yaml-list">,
+  type: Exclude<
+    Operation["type"],
+    | "ci"
+    | "delete"
+    | "move-ignore-patterns"
+    | "prune-yaml-list"
+    | "remove-prettier"
+  >,
   existing: string | undefined,
   template: string
 ) {

@@ -45,7 +45,7 @@ describe('getOperations', () => {
     const repository = repositories.find((candidate) => candidate.name === name)!
 
     for (const operation of getOperations(repository)) {
-      if (!('source' in operation)) {
+      if (!('props' in operation)) {
         continue
       }
 
@@ -81,13 +81,20 @@ describe('getOperations', () => {
     )
   })
 
-  test('uses the Prettier templates by default', () => {
+  test('uses the Prettier templates for the prettier formatter', () => {
     const targets = getOperations({ branch: 'main', ci: true, formatter: 'prettier', name: 'owner/repo', preset: 'site', skip: [] }).map(
       ({ target }) => target,
     )
 
     expect(targets).toContain('.prettierrc')
     expect(targets).not.toContain('.oxfmtrc.json')
+  })
+
+  test('removes Prettier before merging the package.json templates', () => {
+    const operations = getOperations({ branch: 'main', ci: true, formatter: 'oxfmt', name: 'owner/repo', preset: 'site', skip: [] })
+    const types = operations.map(({ type }) => type)
+
+    expect(types.indexOf('remove-prettier')).toBeLessThan(types.indexOf('merge-json'))
   })
 
   test('only adds the test tooling when requested', () => {
