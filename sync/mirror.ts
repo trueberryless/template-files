@@ -26,7 +26,9 @@ export function selectMirrorRepositories(
       .map(({ name }) => name),
   ]);
 
-  return repositories.filter(({ name }) => !excluded.has(name));
+  return repositories.filter(
+    ({ isPrivate, name }) => !isPrivate && !excluded.has(name)
+  );
 }
 
 export function readMirrorConfig(): MirrorConfig {
