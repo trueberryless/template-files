@@ -45,6 +45,24 @@ describe('mergeYamlText', () => {
   })
 })
 
+describe('mergeYamlText comments', () => {
+  test('keeps comments in lists, below collections and at the end', () => {
+    const text = 'packages:\n  # docs site\n  - docs\n  - a\n  # - b\nbuilds:\n  a: true\n\n# end\n'
+
+    expect(mergeYamlText(text, 'builds:\n  a: false\n')).toBe(text)
+  })
+
+  test('keeps a list comment with its item when the template adds items', () => {
+    expect(mergeYamlText('packages:\n  # docs site\n  - docs\n', 'packages:\n  - a\n')).toBe('packages:\n  - a\n  # docs site\n  - docs\n')
+  })
+
+  test('keeps the comment of each repeated item', () => {
+    const text = 'packages:\n  - docs # first\n  - docs # second\n'
+
+    expect(mergeYamlText(text, 'a: 1\n')).toBe(`${text}a: 1\n`)
+  })
+})
+
 describe('addMissingLines', () => {
   test('returns the template for new files', () => {
     expect(addMissingLines(undefined, 'a\nb\n')).toBe('a\nb\n')

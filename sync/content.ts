@@ -53,6 +53,7 @@ export function stringifyYaml(value: unknown, texts: string[]) {
 
   document.commentBefore =
     sources.find(({ commentBefore }) => commentBefore)?.commentBefore ?? null;
+  document.comment = sources.find(({ comment }) => comment)?.comment ?? null;
   document.contents = buildNode(
     value,
     sources.map(({ contents }) => contents),
@@ -72,13 +73,10 @@ function buildNode(
   if (isRecord(value)) {
     const maps = sources.filter(isMap);
     const map = new YAMLMap(document.schema);
+    map.comment = maps.find(({ comment }) => comment)?.comment ?? null;
 
-    // The parser puts a comment above the first key on the map, where it would stay on top of any other first key.
     for (const source of maps) {
-      const firstKey = source.items[0]?.key;
-      if (source.commentBefore && isScalar(firstKey)) {
-        firstKey.commentBefore ??= source.commentBefore;
-      }
+      moveCommentToFirst(source, source.items[0]?.key);
     }
 
     for (const [key, item] of Object.entries(value)) {
@@ -100,10 +98,25 @@ function buildNode(
   }
 
   if (Array.isArray(value)) {
-    const items = sources.filter(isSeq).flatMap((source) => source.items);
+    const seqs = sources.filter(isSeq);
     const seq = new YAMLSeq(document.schema);
+    seq.comment = seqs.find(({ comment }) => comment)?.comment ?? null;
 
-    seq.items = value.map((item) => buildNode(item, items, document));
+    for (const source of seqs) moveCommentToFirst(source, source.items[0]);
+
+    const items = seqs.flatMap((source) => source.items);
+
+    seq.items = value.map((item) => {
+      const index = items.findIndex(
+        (source) => isScalar(source) && source.value === item
+      );
+
+      return buildNode(
+        item,
+        index === -1 ? [] : items.splice(index, 1),
+        document
+      );
+    });
     return seq;
   }
 
@@ -112,6 +125,13 @@ function buildNode(
       (source) => isScalar(source) && isDeepStrictEqual(source.value, value)
     ) ?? document.createNode(value)
   );
+}
+
+/** The parser puts a comment above the first entry on the collection, where it would stay on top of any other first entry. */
+function moveCommentToFirst(collection: Node, first: unknown) {
+  if (collection.commentBefore && isScalar(first)) {
+    first.commentBefore ??= collection.commentBefore;
+  }
 }
 
 function mergeYamlDefaults(existing: unknown, defaults: unknown): unknown {
