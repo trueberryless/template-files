@@ -49,10 +49,20 @@ Every repository gets [`.node-version`](./templates/.node-version), the single p
 
 | Workflow                                                           | Trigger                                                   | What it does                                                                                                                                                              |
 | ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Update Template Files Across Repos](./.github/workflows/sync.yaml) | a release commit on `main`, or by hand                    | Syncs every repository, writes a report and publishes a GitHub release that links to the two workflows below                                                             |
+| [Update Template Files Across Repos](./.github/workflows/sync.yaml) | a change to `templates/`, `sync/`, `repositories.json` or `package.json` on `main`, or by hand | Syncs every repository, writes a report and publishes a GitHub release for a new version. A push only syncs while the repository variable `SYNC_ENABLED` is `true` |
 | [Sync one repository](./.github/workflows/sync-repository.yaml)    | by hand, with the repository (`owner/name`)               | Syncs a single repository again, for example after a merge conflict. The pull request is recreated from the current default branch                                    |
-| [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | by hand, optionally as a dry run and with a merge method | Merges every open sync pull request that is mergeable and has no failing or running checks, and lists why the others were skipped                                       |
+| [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | every day, 20 minutes after a sync, or by hand, optionally as a dry run and with a merge method | Squash-merges every open sync pull request that is mergeable and has no failing or running checks, and lists why the others were skipped                                       |
 | [Sync labels](./.github/workflows/sync-labels.yaml) | a change to `labels.json` on `main`, every Monday, or by hand | Applies `labels.json` to every repository of the owner that is neither archived nor a fork. See [Labels](#labels) |
+| [Sync settings](./.github/workflows/sync-settings.yaml) | every Monday, or by hand, optionally as a dry run | Turns on "Automatically delete head branches" in every repository of the owner that is neither archived nor a fork |
+| [Mirror to Tangled](./.github/workflows/mirror.yaml) | every hour, or by hand | Pushes the default branch and the tags of every repository to Tangled. See [Tangled mirror](#tangled-mirror) |
+| [Fleet report](./.github/workflows/fleet-report.yaml) | every Monday, or by hand | Updates the "Fleet report" issue with everything that needs attention: old pull requests, failing CI, pending releases, stale branches, outdated template files, lagging mirrors and unpublished versions. Private repositories are left out |
+| [Prune branches](./.github/workflows/prune-branches.yaml) | by hand, as a dry run unless you turn that off | Deletes branches older than 90 days that are merged or whose pull request is closed, except the ones of Renovate, changesets and the sync |
+
+### Tangled mirror
+
+A repository has to be imported on Tangled once by hand, its job fails until then. To leave a repository out, set `"mirror": false` in `repositories.json`, or add it to [`mirror-exclude.json`](./.github/mirror-exclude.json) when it isn't listed there. The mirror overwrites the default branch and the tags on Tangled, so exclude every repository whose primary home is Tangled.
+
+The workflow pushes with the SSH key in the `TANGLED_KEY` secret and only trusts the host keys in `.github/tangled_known_hosts`.
 
 ## Labels
 
