@@ -1,5 +1,11 @@
 # template-files
 
+## 0.19.2
+
+### Patch Changes
+
+- [#408](https://github.com/trueberryless/template-files/pull/408) [`13b4379`](https://github.com/trueberryless/template-files/commit/13b4379646cc09154528da65f3f6c26a27586f52) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes the label, settings and prune reports naming private repositories.
+
 ## 0.19.1
 
 ### Patch Changes
