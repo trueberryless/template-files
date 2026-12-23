@@ -1,4 +1,17 @@
-import { isScalar, isSeq, parse, parseDocument, stringify } from "yaml";
+import { isDeepStrictEqual } from "node:util";
+import {
+  Document,
+  type Node,
+  type Pair,
+  YAMLMap,
+  YAMLSeq,
+  isMap,
+  isNode,
+  isScalar,
+  isSeq,
+  parse,
+  parseDocument,
+} from "yaml";
 
 type JsonObject = Record<string, unknown>;
 
@@ -30,7 +43,95 @@ export function mergeYamlText(existing: string | undefined, template: string) {
     parse(template)
   );
 
-  return stringify(merged, { lineWidth: 0 });
+  return stringifyYaml(merged, [existing ?? "", template]);
+}
+
+/** Stringifies a merged value with the comments, blank lines and quotes of the texts it was merged from. */
+export function stringifyYaml(value: unknown, texts: string[]) {
+  const sources = texts.map((text) => parseDocument(text));
+  const document = new Document();
+
+  document.commentBefore =
+    sources.find(({ commentBefore }) => commentBefore)?.commentBefore ?? null;
+  document.comment = sources.find(({ comment }) => comment)?.comment ?? null;
+  document.contents = buildNode(
+    value,
+    sources.map(({ contents }) => contents),
+    document
+  );
+
+  return document.toString({ lineWidth: 0 });
+}
+
+function buildNode(
+  value: unknown,
+  candidates: unknown[],
+  document: Document
+): Node {
+  const sources = candidates.filter(isNode);
+
+  if (isRecord(value)) {
+    const maps = sources.filter(isMap);
+    const map = new YAMLMap(document.schema);
+    map.comment = maps.find(({ comment }) => comment)?.comment ?? null;
+
+    for (const source of maps) {
+      moveCommentToFirst(source, source.items[0]?.key);
+    }
+
+    for (const [key, item] of Object.entries(value)) {
+      const pairs = maps.flatMap((source): Pair[] =>
+        source.items.filter((pair) => String(pair.key) === key)
+      );
+      const pair = document.createPair(key, null);
+
+      if (pairs[0]) pair.key = pairs[0].key as typeof pair.key;
+      pair.value = buildNode(
+        item,
+        pairs.map((source) => source.value),
+        document
+      ) as typeof pair.value;
+      map.items.push(pair);
+    }
+
+    return map;
+  }
+
+  if (Array.isArray(value)) {
+    const seqs = sources.filter(isSeq);
+    const seq = new YAMLSeq(document.schema);
+    seq.comment = seqs.find(({ comment }) => comment)?.comment ?? null;
+
+    for (const source of seqs) moveCommentToFirst(source, source.items[0]);
+
+    const items = seqs.flatMap((source) => source.items);
+
+    seq.items = value.map((item) => {
+      const index = items.findIndex(
+        (source) => isScalar(source) && source.value === item
+      );
+
+      return buildNode(
+        item,
+        index === -1 ? [] : items.splice(index, 1),
+        document
+      );
+    });
+    return seq;
+  }
+
+  return (
+    sources.find(
+      (source) => isScalar(source) && isDeepStrictEqual(source.value, value)
+    ) ?? document.createNode(value)
+  );
+}
+
+/** The parser puts a comment above the first entry on the collection, where it would stay on top of any other first entry. */
+function moveCommentToFirst(collection: Node, first: unknown) {
+  if (collection.commentBefore && isScalar(first)) {
+    first.commentBefore ??= collection.commentBefore;
+  }
 }
 
 function mergeYamlDefaults(existing: unknown, defaults: unknown): unknown {
@@ -42,11 +143,10 @@ function mergeYamlDefaults(existing: unknown, defaults: unknown): unknown {
   }
 
   if (isRecord(existing) && isRecord(defaults)) {
-    const result: JsonObject = { ...defaults };
+    const result: JsonObject = { ...existing };
 
-    for (const [key, value] of Object.entries(existing)) {
-      result[key] =
-        key in defaults ? mergeYamlDefaults(value, defaults[key]) : value;
+    for (const [key, value] of Object.entries(defaults)) {
+      result[key] = mergeYamlDefaults(existing[key], value);
     }
 
     return result;

@@ -3,7 +3,8 @@
     {
       "name": "trueberryless/template-files",
       "preset": "tooling",
-      "homepage": "https://github.com/trueberryless/template-files"
+      "homepage": "https://github.com/trueberryless/template-files",
+      "skip": [".github/renovate.json"]
     },
     {
       "name": "trueberryless/starlight-recipes",
@@ -11,7 +12,8 @@
     },
     {
       "name": "trueberryless/starlight-view-modes",
-      "preset": "plugin"
+      "preset": "plugin",
+      "skip": [".github/renovate.json"]
     },
     {
       "name": "trueberryless/starlight-cooler-credit",
@@ -62,7 +64,7 @@
       "name": "trueberryless/time-tracker",
       "preset": "site",
       "formatter": "oxfmt",
-      "skip": [".oxfmtrc.json"],
+      "skip": [".oxfmtrc.json", ".github/workflows/ci.yaml"],
       "homepage": "https://time-tracker.felixs.dev"
     },
     {
@@ -196,11 +198,6 @@
       "homepage": "https://trueberryless-org.netlify.app/"
     },
     {
-      "name": "trueberryless/astro-blog-template",
-      "preset": "site",
-      "homepage": "https://astro-blog-template-trueberryless.netlify.app/"
-    },
-    {
       "name": "trueberryless/astro-portfolio-template",
       "preset": "site",
       "homepage": "https://astro-portfolio-template-tbl.netlify.app/"
@@ -214,6 +211,67 @@
       "name": "trueberryless/clemens.steinanet.at",
       "preset": "site",
       "homepage": "https://clemens.steinanet.at/"
+    },
+    {
+      "name": "trueberryless/opendeck.space",
+      "preset": "site",
+      "package": "opendeck-space",
+      "homepage": "https://opendeck.space/",
+      "formatter": "oxfmt",
+      "skip": ["README.md", ".oxfmtrc.json", ".github/workflows/ci.yaml"]
+    },
+    {
+      "name": "trueberryless/skytick.dev",
+      "preset": "site",
+      "package": "skytick",
+      "homepage": "https://skytick.dev/",
+      "formatter": "oxfmt",
+      "skip": ["README.md", ".oxfmtrc.json", ".github/workflows/ci.yaml"]
+    },
+    {
+      "name": "trueberryless/favorite-contributors",
+      "preset": "site",
+      "skip": [
+        ".prettierrc",
+        ".prettierignore",
+        "package.json/prettier.package.json",
+        ".github/workflows/format.yaml"
+      ]
+    },
+    {
+      "name": "trueberryless/lunaria-diff-extension",
+      "preset": "site",
+      "homepage": "https://github.com/trueberryless/lunaria-diff-extension"
+    },
+    {
+      "name": "trueberryless/renovate-config",
+      "preset": "tooling",
+      "homepage": "https://github.com/trueberryless/renovate-config",
+      "skip": ["LICENSE", "README.md", "package.json/definition.package.json"]
+    },
+    {
+      "name": "trueberryless/awesome-awesome",
+      "preset": "plugin",
+      "homepage": "https://github.com/trueberryless/awesome-awesome",
+      "skip": [".changeset/config.json"]
+    },
+    {
+      "name": "trueberryless/astro-docs-i18n-reviewer",
+      "preset": "site",
+      "package": "astro-docs-i18n-reviewer-monorepo"
+    },
+    {
+      "name": "trueberryless/pronouns.blue",
+      "preset": "site",
+      "homepage": "https://pronouns.blue/",
+      "formatter": "oxfmt",
+      "skip": [
+        "LICENSE",
+        "README.md",
+        ".oxfmtrc.json",
+        ".github/workflows/ci.yaml",
+        ".github/workflows/format.yaml"
+      ]
     }
   ]
 }

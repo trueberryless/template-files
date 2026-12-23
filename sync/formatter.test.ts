@@ -31,4 +31,9 @@ describe("detectFormatter", () => {
     write(".oxfmtrc.json", {});
     expect(detectFormatter(root)).toBe("oxfmt");
   });
+
+  test("uses the formatter of Vite+", () => {
+    write("package.json", { devDependencies: { "vite-plus": "0.2" } });
+    expect(detectFormatter(root)).toBe("vp");
+  });
 });

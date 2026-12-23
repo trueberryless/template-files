@@ -50,7 +50,11 @@ export function checkRepository(directory: string) {
     return false;
   };
 
-  if (runPnpm(["install", "--no-frozen-lockfile"])) {
+  // The sync installs with `--ignore-scripts`, which leaves the allowed dependency builds pending.
+  if (
+    runPnpm(["install", "--no-frozen-lockfile"]) &&
+    runPnpm(["rebuild", "--pending"])
+  ) {
     for (const script of SCRIPTS) {
       if (scripts[script]) runPnpm(["run", script]);
     }
