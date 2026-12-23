@@ -107,7 +107,7 @@ describe("mirrorRepository", () => {
     mockTangled(128, "", "fatal: repository not found");
 
     expect(() => mirrorRepository("owner/a", "main", "token")).toThrow(
-      /'felixs\.dev\/a' does not exist on Tangled\. Import it/
+      /'felixs\.dev\/a' does not exist on Tangled/
     );
     expect(run).not.toHaveBeenCalled();
   });

@@ -89,7 +89,7 @@ export function mirrorRepository(
 
   if (!readTangledBranch(repository, branch).exists) {
     throw new Error(
-      `The repository '${tangledName}' does not exist on Tangled. Import it there once by hand, or exclude it from the mirror.`
+      `The repository '${tangledName}' does not exist on Tangled.`
     );
   }
 
@@ -128,6 +128,8 @@ if (import.meta.main) {
     const repositories = selectMirrorRepositories(
       listRepositories(getOwner()),
       readMirrorConfig()
+    ).filter(
+      ({ defaultBranch, name }) => readTangledBranch(name, defaultBranch).exists
     );
 
     console.info(

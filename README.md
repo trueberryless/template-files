@@ -54,13 +54,13 @@ Every repository gets [`.node-version`](./templates/.node-version), the single p
 | [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | every day, 20 minutes after a sync, or by hand, optionally as a dry run and with a merge method | Squash-merges every open sync pull request that is mergeable and has no failing or running checks, and lists why the others were skipped                                       |
 | [Sync labels](./.github/workflows/sync-labels.yaml) | a change to `labels.json` on `main`, every Monday, or by hand | Applies `labels.json` to every repository of the owner that is neither archived nor a fork. See [Labels](#labels) |
 | [Sync settings](./.github/workflows/sync-settings.yaml) | every Monday, or by hand, optionally as a dry run | Turns on "Automatically delete head branches" in every repository of the owner that is neither archived nor a fork |
-| [Mirror to Tangled](./.github/workflows/mirror.yaml) | every hour, or by hand | Pushes the default branch and the tags of every public repository to Tangled. See [Tangled mirror](#tangled-mirror) |
+| [Mirror to Tangled](./.github/workflows/mirror.yaml) | every hour, or by hand | Pushes the default branch and the tags of every public repository that exists on Tangled. See [Tangled mirror](#tangled-mirror) |
 | [Fleet report](./.github/workflows/fleet-report.yaml) | every Monday, or by hand | Updates the "Fleet report" issue with everything that needs attention: old pull requests, failing CI, pending releases, stale branches, outdated template files, lagging mirrors and unpublished versions. Private repositories are left out |
 | [Prune branches](./.github/workflows/prune-branches.yaml) | by hand, as a dry run unless you turn that off | Deletes branches older than 90 days that are merged or whose pull request is closed, except the ones of Renovate, changesets and the sync |
 
 ### Tangled mirror
 
-A repository has to be imported on Tangled once by hand, its job fails until then. To leave a repository out, set `"mirror": false` in `repositories.json`, or add it to [`mirror-exclude.json`](./.github/mirror-exclude.json) when it isn't listed there. The mirror overwrites the default branch and the tags on Tangled, so exclude every repository whose primary home is Tangled.
+Only public repositories that already exist on Tangled are mirrored, so import a repository there once by hand to opt it in. To leave one out, set `"mirror": false` in `repositories.json`, or add it to [`mirror-exclude.json`](./.github/mirror-exclude.json) when it isn't listed there. The mirror overwrites the default branch and the tags on Tangled, so exclude every repository whose primary home is Tangled.
 
 The workflow pushes with the SSH key in the `TANGLED_KEY` secret and only trusts the host keys in `.github/tangled_known_hosts`.
 
