@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { type FleetRepository, listRepositories, syncSettings } from "./settings.ts";
+import {
+  type FleetRepository,
+  listRepositories,
+  maskPrivateRepositories,
+  syncSettings,
+} from "./settings.ts";
 import { run } from "./shell.ts";
 
 vi.mock("./shell.ts", () => ({ run: vi.fn<typeof run>() }));
@@ -32,7 +37,39 @@ describe("listRepositories", () => {
   });
 });
 
+describe("maskPrivateRepositories", () => {
+  test("masks only private repositories on GitHub Actions", () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.stubEnv("GITHUB_ACTIONS", "true");
+
+    maskPrivateRepositories([
+      repository("owner/a", true),
+      { ...repository("owner/secret", true), isPrivate: true },
+    ]);
+
+    expect(info.mock.calls).toEqual([["::add-mask::owner/secret"]]);
+    info.mockRestore();
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("syncSettings", () => {
+  test("never names a private repository", () => {
+    const secret = { ...repository("owner/secret", false), isPrivate: true };
+
+    expect(syncSettings([secret], false).report).toContain("- **private repository**: enable");
+
+    vi.mocked(run).mockImplementationOnce(() => {
+      throw new Error("Command failed: gh api repos/owner/secret");
+    });
+
+    const { failed, report } = syncSettings([secret], false);
+
+    expect(failed).toBe(true);
+    expect(report).toContain("- **private repository**: failed");
+    expect(report).not.toContain("secret");
+  });
+
   const repositories = [repository("owner/a", false), repository("owner/b", true)];
 
   test("updates only the repositories that differ", () => {

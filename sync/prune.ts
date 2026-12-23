@@ -1,8 +1,10 @@
 import {
   type FleetRepository,
-  getErrorMessage,
+  formatFailure,
   getOwner,
+  getPublicName,
   listRepositories,
+  maskPrivateRepositories,
   writeReport,
 } from "./settings.ts";
 import { run } from "./shell.ts";
@@ -116,20 +118,21 @@ export function pruneBranches(
       }
     } catch (error) {
       failed = true;
-      lines.push(`- **${name}**: failed, ${getErrorMessage(error)}`);
+      lines.push(formatFailure(repository, error));
     }
 
     if (failedCount > 0) {
       failed = true;
-      lines.push(`- **${name}**: ${failedCount} could not be deleted`);
+      lines.push(
+        `- **${getPublicName(repository)}**: ${failedCount} could not be deleted`
+      );
     }
 
     if (pruned.length === 0) continue;
 
     count += pruned.length;
-    // The logs and summaries of this repository are public.
     lines.push(
-      `- **${name}**: ${isPrivate ? `${pruned.length} in a private repository` : pruned.join(", ")}`
+      `- **${getPublicName(repository)}**: ${isPrivate ? `${pruned.length} stale` : pruned.join(", ")}`
     );
   }
 
@@ -175,7 +178,10 @@ function deleteBranch(repository: string, branch: string) {
 }
 
 if (import.meta.main) {
-  const { failed, report } = pruneBranches(listRepositories(getOwner()), {
+  const repositories = listRepositories(getOwner());
+  maskPrivateRepositories(repositories);
+
+  const { failed, report } = pruneBranches(repositories, {
     dryRun: process.env["DRY_RUN"] !== "false",
     now: new Date(),
   });

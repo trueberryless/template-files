@@ -36,6 +36,29 @@ export function getErrorMessage(error: unknown) {
     : String(error);
 }
 
+/** The logs and summaries of this repository are public, so reports never name a private repository. */
+export function getPublicName({ isPrivate, name }: RepositoryVisibility) {
+  return isPrivate ? "private repository" : name;
+}
+
+export function formatFailure(
+  repository: RepositoryVisibility,
+  error: unknown
+) {
+  const details = repository.isPrivate ? "" : `, ${getErrorMessage(error)}`;
+
+  return `- **${getPublicName(repository)}**: failed${details}`;
+}
+
+/** Makes GitHub Actions hide the names of private repositories in the output of the commands that run. */
+export function maskPrivateRepositories(repositories: RepositoryVisibility[]) {
+  if (!process.env["GITHUB_ACTIONS"]) return;
+
+  for (const { isPrivate, name } of repositories) {
+    if (isPrivate) console.info(`::add-mask::${name}`);
+  }
+}
+
 /** Prints a report and adds it to the job summary on GitHub Actions. */
 export function writeReport(report: string) {
   console.info(report);
@@ -57,24 +80,26 @@ export function syncSettings(
   ];
   let failed = false;
 
-  for (const { name } of outdated) {
+  for (const repository of outdated) {
     try {
       if (!dryRun) {
         run("gh", [
           "api",
           "-X",
           "PATCH",
-          `repos/${name}`,
+          `repos/${repository.name}`,
           "--silent",
           "-F",
           "delete_branch_on_merge=true",
         ]);
       }
 
-      lines.push(`- **${name}**: enable \`delete_branch_on_merge\``);
+      lines.push(
+        `- **${getPublicName(repository)}**: enable \`delete_branch_on_merge\``
+      );
     } catch (error) {
       failed = true;
-      lines.push(`- **${name}**: failed, ${getErrorMessage(error)}`);
+      lines.push(formatFailure(repository, error));
     }
   }
 
@@ -84,8 +109,11 @@ export function syncSettings(
 }
 
 if (import.meta.main) {
+  const repositories = listRepositories(getOwner());
+  maskPrivateRepositories(repositories);
+
   const { failed, report } = syncSettings(
-    listRepositories(getOwner()),
+    repositories,
     process.env["DRY_RUN"] === "true"
   );
 
@@ -93,11 +121,14 @@ if (import.meta.main) {
   if (failed) process.exitCode = 1;
 }
 
-export interface FleetRepository {
-  defaultBranch: string;
-  deleteBranchOnMerge: boolean;
+export interface RepositoryVisibility {
   isPrivate: boolean;
   name: string;
+}
+
+export interface FleetRepository extends RepositoryVisibility {
+  defaultBranch: string;
+  deleteBranchOnMerge: boolean;
 }
 
 interface SettingsResult {

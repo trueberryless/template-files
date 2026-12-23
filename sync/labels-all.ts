@@ -1,4 +1,3 @@
-import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import {
@@ -10,6 +9,13 @@ import {
   planLabelChanges,
   readLabelConfig,
 } from "./labels.ts";
+import {
+  type RepositoryVisibility,
+  formatFailure,
+  getPublicName,
+  maskPrivateRepositories,
+  writeReport,
+} from "./settings.ts";
 import { run } from "./shell.ts";
 
 const owner = process.env["OWNER"] ?? "trueberryless";
@@ -17,14 +23,18 @@ const dryRun = process.env["DRY_RUN"] === "true";
 const only = process.env["REPOSITORY"];
 
 const config = readLabelConfig(resolve(import.meta.dirname, "../labels.json"));
-const repositories = only ? [only] : listRepositories(owner);
+const repositories = only ? [fetchRepository(only)] : listRepositories(owner);
+maskPrivateRepositories(repositories);
+
 const lines = [
   `## ${dryRun ? "Planned label changes" : "Label changes"} for ${repositories.length} repositories`,
   "",
 ];
 let failed = false;
 
-for (const repository of repositories) {
+for (const entry of repositories) {
+  const { isPrivate, name: repository } = entry;
+
   try {
     const existing = fetchLabels(repository);
     const operations = planLabelChanges(
@@ -44,25 +54,30 @@ for (const repository of repositories) {
     if (changes.length === 0 && kept.length === 0) continue;
 
     lines.push(
-      `- **${repository}**: ${[...changes, ...kept].map(formatLabelOperation).join(", ")}`
+      `- **${getPublicName(entry)}**: ${isPrivate ? `${changes.length} changes, ${kept.length} kept` : [...changes, ...kept].map(formatLabelOperation).join(", ")}`
     );
   } catch (error) {
     failed = true;
-    const message =
-      error instanceof Error ? error.message.split("\n")[0] : String(error);
-    lines.push(`- **${repository}**: failed, ${message}`);
+    lines.push(formatFailure(entry, error));
   }
 }
 
-const report = lines.join("\n");
-
-console.info(report);
-
-const summaryPath = process.env["GITHUB_STEP_SUMMARY"];
-
-if (summaryPath) appendFileSync(summaryPath, `${report}\n`);
-
+writeReport(lines.join("\n"));
 if (failed) process.exitCode = 1;
+
+function fetchRepository(name: string) {
+  return JSON.parse(
+    run("gh", [
+      "repo",
+      "view",
+      name,
+      "--json",
+      "isPrivate,nameWithOwner",
+      "--jq",
+      "{ isPrivate, name: .nameWithOwner } | tojson",
+    ])
+  ) as RepositoryVisibility;
+}
 
 function listRepositories(login: string) {
   return run("gh", [
@@ -74,13 +89,14 @@ function listRepositories(login: string) {
     "--no-archived",
     "--source",
     "--json",
-    "nameWithOwner",
+    "isPrivate,nameWithOwner",
     "--jq",
-    ".[].nameWithOwner",
+    ".[] | { isPrivate, name: .nameWithOwner } | tojson",
   ])
     .split("\n")
     .filter(Boolean)
-    .sort();
+    .map((line) => JSON.parse(line) as RepositoryVisibility)
+    .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
 function fetchLabels(repository: string): ExistingLabel[] {
