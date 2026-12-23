@@ -109,10 +109,13 @@ jobs:
         id: npm
         run: |
           NAME=$(jq -r '.name' packages/<%= packageDirectory %>/package.json)
-          if [ -n "$(npm view "$NAME@$IMAGE_TAG" version)" ]; then
+          if RESULT=$(npm view "$NAME@$IMAGE_TAG" version --json); then
             echo "is-published=true" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$(jq -r '.error.code' <<< "$RESULT")" = "E404" ]; then
             echo "is-published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$RESULT"
+            exit 1
           fi
 
   publish:
