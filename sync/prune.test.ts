@@ -123,13 +123,14 @@ describe("pruneBranches", () => {
     expect(getDeletedPaths()).toEqual(["repos/owner/a/git/refs/heads/fix/a%231"]);
   });
 
-  test("does not print branch names of private repositories", () => {
+  test("names neither private repositories nor their branches", () => {
     const { report } = pruneBranches([{ ...repository, isPrivate: true }], {
       dryRun: true,
       now: NOW,
     });
 
-    expect(report).toContain("1 in a private repository");
+    expect(report).toContain("- **private repository**: 1 stale");
+    expect(report).not.toContain("owner/a");
     expect(report).not.toContain("fix/a");
   });
 });
