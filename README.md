@@ -39,7 +39,7 @@ Files are synced in one of these ways:
 - **prune-yaml-list**: version-pinned entries (`name@1.2.3`) are removed from `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, name patterns stay.
 - **delete**: obsolete files are removed, including `.github/FUNDING.yml` and `.github/FUNDING.yaml`, which the account-level `.github` repository provides.
 
-The template side of every file is run through the repository's own Prettier or oxfmt before it is merged and hashed, so formatting it doesn't undo the next sync.
+The template side of every file is run through the repository's own Prettier, oxfmt or Vite+ before it is merged and hashed, so formatting it doesn't undo the next sync.
 
 Every repository gets [`.node-version`](./templates/.node-version), the single place its workflows read the Node version from.
 
