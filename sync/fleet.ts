@@ -406,6 +406,9 @@ function countTemplateCommits(commit: string) {
 }
 
 function compareTangled(repository: string, branch: string, token: string) {
+  const { commit, exists } = readTangledBranch(repository, branch);
+  if (!exists) return undefined;
+
   const github = run(
     "git",
     ["ls-remote", getRepositoryUrl(repository), `refs/heads/${branch}`],
@@ -413,7 +416,7 @@ function compareTangled(repository: string, branch: string, token: string) {
     getAuthentication(token)
   ).split("\t")[0] as string;
 
-  return { github, tangled: readTangledBranch(repository, branch).commit };
+  return { github, tangled: commit };
 }
 
 function comparePackage(entry: Repository) {

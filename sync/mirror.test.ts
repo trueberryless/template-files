@@ -47,6 +47,22 @@ describe("selectMirrorRepositories", () => {
     ).toEqual(["owner/a", "owner/unlisted"]);
   });
 
+  test("never mirrors private repositories", () => {
+    const repository = {
+      defaultBranch: "main",
+      deleteBranchOnMerge: true,
+      isPrivate: true,
+      name: "owner/private",
+    };
+
+    expect(
+      selectMirrorRepositories([repository], {
+        excluded: [],
+        repositories: [{ mirror: true, name: "owner/private" }],
+      })
+    ).toEqual([]);
+  });
+
   test("never mirrors the Tangled-primary nix repository", () => {
     expect(readMirrorConfig().excluded).toContain("trueberryless/nix");
   });
@@ -91,7 +107,7 @@ describe("mirrorRepository", () => {
     mockTangled(128, "", "fatal: repository not found");
 
     expect(() => mirrorRepository("owner/a", "main", "token")).toThrow(
-      /'felixs\.dev\/a' does not exist on Tangled\. Import it/
+      /'felixs\.dev\/a' does not exist on Tangled/
     );
     expect(run).not.toHaveBeenCalled();
   });
