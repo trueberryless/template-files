@@ -97,6 +97,16 @@ describe('getOperations', () => {
     expect(types.indexOf('remove-prettier')).toBeLessThan(types.indexOf('merge-json'))
   })
 
+  test('adds oxlint without the test tooling to plugins', () => {
+    const sources = getOperations({ branch: 'main', ci: false, formatter: 'oxfmt', name: 'owner/repo', preset: 'plugin', skip: [] }).flatMap(
+      (operation) => ('source' in operation ? [operation.source] : []),
+    )
+
+    expect(sources).toContain('.oxlintrc.json')
+    expect(sources).toContain('package.json/oxlint.package.json')
+    expect(sources).not.toContain('package.json/testing.oxfmt.package.json')
+  })
+
   test('only adds the test tooling when requested', () => {
     const base = { branch: 'main', name: 'owner/repo', preset: 'site', skip: [] as string[], formatter: 'prettier' } as const
     const targets = (ci: boolean) => getOperations({ ...base, ci }).map(({ target }) => target)

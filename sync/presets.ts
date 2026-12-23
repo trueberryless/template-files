@@ -105,6 +105,8 @@ function getPresetOperations(
         }),
         mergeJson("package.json/changeset.package.json", PACKAGE_JSON, props),
         ...getRootPackageOperations(repository, props),
+        copy(".oxlintrc.json", ".oxlintrc.json", props),
+        mergeJson("package.json/oxlint.package.json", PACKAGE_JSON, props),
         mergeJson("package.json/definition.package.json", "docs/package.json", {
           ...props,
           packageName: `${props.packageName}-docs`,

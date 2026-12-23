@@ -29,7 +29,7 @@ Every repository also gets the CI workflow from [`ci.yaml`](./templates/.github/
 
 Each sync also writes `.github/template-files.json` into the repository. It records the template-files commit the sync ran on and, for every synced file, a hash of what the template produced. The next sync uses it for **copy** targets to tell your own changes apart from an outdated file: a file you changed since the last sync stays as it is, and if the template changed too, the two changes are merged. When they touch the same lines, your version stays and the pull request lists the template's changes under "Not applied", so you can apply them by hand. In a repository without the lock file, copied files are overwritten, and the [three-way sync](./docs/three-way-sync.md) document explains the details.
 
-A repository that still uses Prettier is moved to oxfmt by its next sync: the Prettier packages and config are removed, scripts that ran Prettier run oxfmt, and patterns the repository added to `.prettierignore` move to `ignorePatterns` in `.oxfmtrc.json`. The autofix.ci workflow then formats the pull request.
+A repository that still uses Prettier is moved to oxfmt by its next sync: the Prettier packages and config are removed, scripts that ran Prettier run oxfmt, and patterns the repository added to `.prettierignore` move to `ignorePatterns` in `.oxfmtrc.json`. The autofix.ci workflow then formats the pull request. Plugins also get the oxlint config and a `lint` script.
 
 Files are synced in one of these ways:
 
