@@ -34,6 +34,15 @@ describe('mergeYamlText', () => {
   test('unions lists', () => {
     expect(mergeYamlText('packages:\n  - a\n  - b\n', 'packages:\n  - b\n  - c\n')).toBe('packages:\n  - b\n  - c\n  - a\n')
   })
+
+  test('keeps the comments of both files', () => {
+    const existing = '# builds\nallowBuilds:\n  a: true\n\n# breaks dev\noverrides:\n  # needs 4\n  b: ^4.0.0\n'
+    const template = '# default builds\nallowBuilds:\n  a: false\n  c: false\n\n# no provenance\nexclude:\n  - d\n'
+
+    expect(mergeYamlText(existing, template)).toBe(
+      '# builds\nallowBuilds:\n  a: true\n  c: false\n\n# breaks dev\noverrides:\n  # needs 4\n  b: ^4.0.0\n\n# no provenance\nexclude:\n  - d\n'
+    )
+  })
 })
 
 describe('addMissingLines', () => {

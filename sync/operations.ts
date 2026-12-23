@@ -6,7 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { parse, stringify } from "yaml";
+import { parse } from "yaml";
 
 import { adaptCiWorkflow, readProject } from "./ci.ts";
 import {
@@ -15,6 +15,7 @@ import {
   mergeYamlText,
   pruneYamlList,
   replaceSection,
+  stringifyYaml,
 } from "./content.ts";
 import type { Format } from "./formatter.ts";
 import { mergeTextFiles } from "./git.ts";
@@ -171,7 +172,7 @@ function mergeStructuredText(
   const content =
     kind === "json"
       ? `${JSON.stringify(value, undefined, 2)}\n`
-      : stringify(value, { lineWidth: 0 });
+      : stringifyYaml(value, [ours, theirs]);
 
   return { conflicts, content };
 }
