@@ -1,5 +1,11 @@
 # template-files
 
+## 0.19.1
+
+### Patch Changes
+
+- [#406](https://github.com/trueberryless/template-files/pull/406) [`d132b1c`](https://github.com/trueberryless/template-files/commit/d132b1c92c94cd654c79c867e09d71d2f952f0e3) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes the Tangled mirror pushing private repositories and failing for repositories that don't exist on Tangled.
+
 ## 0.19.0
 
 ### Minor Changes
