@@ -21,13 +21,15 @@ A repository entry only needs `name` and `preset`. Everything else is optional:
 | `branch`        | `main`                           | Default branch                                             |
 | `ci` | `false` | Also add the oxlint config and the `lint`, `knip`, `format` and test scripts, with oxlint, knip, Vitest and Playwright as dev dependencies |
 | `skip`          | `[]`                             | Template targets or sources to leave alone, e.g. `.prettierrc` |
-| `formatter`     | `prettier`                       | `oxfmt` syncs the oxfmt config, workflow and scripts instead of Prettier's |
+| `formatter`     | `oxfmt`                          | `prettier` syncs the Prettier config, workflow and scripts instead of oxfmt's |
 
 Templates use `<%= property %>` placeholders. Besides the properties above, `owner`, `repositoryName`, `repositoryUrl`, `packageDirectory` and `branchName` are available, so moving a repository to another account only requires changing its `name`.
 
 Every repository also gets the CI workflow from [`ci.yaml`](./templates/.github/workflows/ci.yaml), trimmed to what the repository can actually run. Steps that call a `package.json` script the repository doesn't have are left out, and a job with nothing left to run is removed. The end-to-end job only stays when there is a Playwright config, and the test job runs `pnpm test` when there is no `test:coverage` script. A repository without any of these scripts gets no CI workflow, and a workflow an earlier sync added is removed again. Because the workflow is trimmed after all other files are synced, the scripts that the `ci` option adds already count.
 
 Each sync also writes `.github/template-files.json` into the repository. It records the template-files commit the sync ran on and, for every synced file, a hash of what the template produced. The next sync uses it for **copy** targets to tell your own changes apart from an outdated file: a file you changed since the last sync stays as it is, and if the template changed too, the two changes are merged. When they touch the same lines, your version stays and the pull request lists the template's changes under "Not applied", so you can apply them by hand. In a repository without the lock file, copied files are overwritten, and the [three-way sync](./docs/three-way-sync.md) document explains the details.
+
+A repository that still uses Prettier is moved to oxfmt by its next sync: the Prettier packages and config are removed, scripts that ran Prettier run oxfmt, and patterns the repository added to `.prettierignore` move to `ignorePatterns` in `.oxfmtrc.json`. The autofix.ci workflow then formats the pull request. Plugins also get the oxlint config and a `lint` script.
 
 Files are synced in one of these ways:
 
@@ -37,6 +39,8 @@ Files are synced in one of these ways:
 - **add-missing-lines**: missing patterns are appended, existing lines are kept (`.gitignore`, `.prettierignore`).
 - **replace-license**: only the `## License` section of a README is replaced.
 - **prune-yaml-list**: version-pinned entries (`name@1.2.3`) are removed from `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, name patterns stay.
+- **remove-prettier**: the Prettier packages are removed from `package.json` and its scripts run oxfmt instead.
+- **move-ignore-patterns**: patterns a repository added to `.prettierignore` are added to `.oxfmtrc.json`.
 - **delete**: obsolete files are removed, including `.github/FUNDING.yml` and `.github/FUNDING.yaml`, which the account-level `.github` repository provides.
 
 The template side of every file is run through the repository's own Prettier, oxfmt or Vite+ before it is merged and hashed, so formatting it doesn't undo the next sync.

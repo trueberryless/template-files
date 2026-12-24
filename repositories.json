@@ -63,7 +63,6 @@
     {
       "name": "trueberryless/time-tracker",
       "preset": "site",
-      "formatter": "oxfmt",
       "skip": [".oxfmtrc.json", ".github/workflows/ci.yaml"],
       "homepage": "https://time-tracker.felixs.dev"
     },
@@ -99,14 +98,16 @@
       "preset": "site",
       "ci": true,
       "skip": [".prettierrc", "package.json/prettier.package.json"],
-      "homepage": "https://the-thinking-hub.felixs.dev/"
+      "homepage": "https://the-thinking-hub.felixs.dev/",
+      "formatter": "prettier"
     },
     {
       "name": "trueberryless/mindspace",
       "preset": "site",
       "ci": true,
       "skip": [".prettierrc", "package.json/prettier.package.json", "LICENSE"],
-      "homepage": "https://mindspace.felixs.dev/"
+      "homepage": "https://mindspace.felixs.dev/",
+      "formatter": "prettier"
     },
     {
       "name": "trueberryless/photos",
@@ -138,14 +139,14 @@
       "preset": "site",
       "ci": true,
       "homepage": "https://npmxers.netlify.app/",
-      "formatter": "oxfmt"
+      "skip": [".oxfmtrc.json"]
     },
     {
       "name": "trueberryless/correlation-vs-causation-quiz",
       "preset": "site",
       "ci": true,
       "homepage": "https://correlation-vs-causation-quiz.felixs.dev/",
-      "formatter": "oxfmt"
+      "skip": [".oxfmtrc.json"]
     },
     {
       "name": "trueberryless/videos",
@@ -195,7 +196,8 @@
       "name": "trueberryless/trueberryless-org",
       "preset": "site",
       "ci": true,
-      "homepage": "https://trueberryless-org.netlify.app/"
+      "homepage": "https://trueberryless-org.netlify.app/",
+      "formatter": "prettier"
     },
     {
       "name": "trueberryless/astro-portfolio-template",
@@ -217,7 +219,6 @@
       "preset": "site",
       "package": "opendeck-space",
       "homepage": "https://opendeck.space/",
-      "formatter": "oxfmt",
       "skip": ["README.md", ".oxfmtrc.json", ".github/workflows/ci.yaml"]
     },
     {
@@ -225,16 +226,14 @@
       "preset": "site",
       "package": "skytick",
       "homepage": "https://skytick.dev/",
-      "formatter": "oxfmt",
       "skip": ["README.md", ".oxfmtrc.json", ".github/workflows/ci.yaml"]
     },
     {
       "name": "trueberryless/favorite-contributors",
       "preset": "site",
       "skip": [
-        ".prettierrc",
-        ".prettierignore",
-        "package.json/prettier.package.json",
+        ".oxfmtrc.json",
+        "package.json/oxfmt.package.json",
         ".github/workflows/format.yaml"
       ]
     },
@@ -264,7 +263,6 @@
       "name": "trueberryless/pronouns.blue",
       "preset": "site",
       "homepage": "https://pronouns.blue/",
-      "formatter": "oxfmt",
       "skip": [
         "LICENSE",
         "README.md",

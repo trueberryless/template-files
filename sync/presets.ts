@@ -54,8 +54,11 @@ function getCommonOperations(
     ...(isOxfmt
       ? [
           copy("oxfmt/.oxfmtrc.json", ".oxfmtrc.json", props),
+          moveIgnorePatterns(".prettierignore", ".oxfmtrc.json"),
           remove(".prettierrc"),
           remove(".prettierignore"),
+          // Before the `package.json` merges, which keep a script the repository changed.
+          removePrettier(PACKAGE_JSON),
         ]
       : [
           copy(".prettierrc/.prettierrc", ".prettierrc", props),
@@ -102,6 +105,8 @@ function getPresetOperations(
         }),
         mergeJson("package.json/changeset.package.json", PACKAGE_JSON, props),
         ...getRootPackageOperations(repository, props),
+        copy(".oxlintrc.json", ".oxlintrc.json", props),
+        mergeJson("package.json/oxlint.package.json", PACKAGE_JSON, props),
         mergeJson("package.json/definition.package.json", "docs/package.json", {
           ...props,
           packageName: `${props.packageName}-docs`,
@@ -203,6 +208,14 @@ function replaceLicense(
   props: Props
 ): Operation {
   return { props, source, target, type: "replace-license" };
+}
+
+function moveIgnorePatterns(source: string, target: string): Operation {
+  return { source, target, type: "move-ignore-patterns" };
+}
+
+function removePrettier(target: string): Operation {
+  return { target, type: "remove-prettier" };
 }
 
 function pruneReleaseAgeExcludes(): Operation {
