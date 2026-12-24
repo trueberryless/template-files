@@ -9,7 +9,14 @@ const entry = { name: "owner/repo", preset: "site" };
 describe("parseConfig", () => {
   test("applies defaults", () => {
     expect(parseConfig({ repositories: [entry] })).toEqual([
-      { ...entry, branch: "main", ci: false, formatter: "oxfmt", skip: [] },
+      {
+        ...entry,
+        branch: "main",
+        ci: false,
+        formatter: "oxfmt",
+        fullHistory: false,
+        skip: [],
+      },
     ]);
   });
 

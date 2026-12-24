@@ -7,6 +7,7 @@ const RepositorySchema = z.object({
   branch: z.string().default("main"),
   ci: z.boolean().default(false),
   formatter: z.enum(["prettier", "oxfmt"]).default("oxfmt"),
+  fullHistory: z.boolean().default(false),
   skip: z.array(z.string()).default([]),
   homepage: z.url().optional(),
   name: RepositoryNameSchema,

@@ -22,6 +22,7 @@ A repository entry only needs `name` and `preset`. Everything else is optional:
 | `ci` | `false` | Also add the oxlint config and the `lint`, `knip`, `format` and test scripts, with oxlint, knip, Vitest and Playwright as dev dependencies |
 | `skip`          | `[]`                             | Template targets or sources to leave alone, e.g. `.prettierrc` |
 | `formatter`     | `oxfmt`                          | `prettier` syncs the Prettier config, workflow and scripts instead of oxfmt's |
+| `fullHistory`   | `false`                          | Check out the full git history in the CI jobs that build, e.g. for Lunaria |
 
 Templates use `<%= property %>` placeholders. Besides the properties above, `owner`, `repositoryName`, `repositoryUrl`, `packageDirectory` and `branchName` are available, so moving a repository to another account only requires changing its `name`.
 

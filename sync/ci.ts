@@ -36,11 +36,13 @@ export function readProject(path: string): Project {
  * Trims the CI workflow template to what a repository can run: steps that call a missing `package.json` script are
  * removed, the end-to-end job only stays with a Playwright config, the test job falls back to `pnpm test` without a
  * `test:coverage` script, and the final `ci` job only waits for the jobs that are left. Returns `undefined` when no job
- * is left, because the repository has nothing for CI to run.
+ * is left, because the repository has nothing for CI to run. With `fullHistory`, the jobs that build check out every
+ * commit instead of only the latest one.
  */
 export function adaptCiWorkflow(
   template: string,
-  project: Project
+  project: Project,
+  fullHistory = false
 ): string | undefined {
   const document = parseDocument(template);
   const jobs = document.get("jobs");
@@ -71,6 +73,10 @@ export function adaptCiWorkflow(
     jobs.items.map(({ key }) => String(key)).filter((name) => name !== "ci")
   );
   if (remaining.size === 0) return undefined;
+
+  if (fullHistory) {
+    for (const name of remaining) fetchFullHistory(document, name);
+  }
 
   const needs = document.getIn(["jobs", "ci", "needs"]);
 
@@ -104,6 +110,24 @@ function adaptTestJob(document: Document, { scripts }: Project) {
 
     return /coverage/i.test(name) ? [] : [step];
   });
+}
+
+function fetchFullHistory(document: Document, job: string) {
+  const steps = document.getIn(["jobs", job, "steps"]);
+  if (!isSeq(steps)) return;
+
+  const maps = steps.items.filter((step) => isMap(step));
+  const hasBuild = maps.some((step) => {
+    const run = step.get("run");
+    return typeof run === "string" && getScript(run) === "build";
+  });
+  if (!hasBuild) return;
+
+  for (const step of maps) {
+    if (String(step.get("uses")).startsWith("actions/checkout@")) {
+      step.setIn(["with", "fetch-depth"], 0);
+    }
+  }
 }
 
 function hasScriptStep(document: Document, job: string) {

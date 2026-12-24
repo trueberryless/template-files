@@ -190,7 +190,8 @@
     {
       "name": "trueberryless/mutanuq",
       "preset": "site",
-      "homepage": "https://mutanuq.netlify.app/"
+      "homepage": "https://mutanuq.netlify.app/",
+      "fullHistory": true
     },
     {
       "name": "trueberryless/trueberryless-org",

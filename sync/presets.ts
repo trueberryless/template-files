@@ -11,7 +11,12 @@ export function getOperations(repository: Repository): Operation[] {
     ...getCommonOperations(repository, props),
     ...getPresetOperations(repository, props),
     // Last, so the workflow is trimmed to the package.json scripts as the other operations left them.
-    ci(".github/workflows/ci.yaml", ".github/workflows/ci.yaml", props),
+    ci(
+      ".github/workflows/ci.yaml",
+      ".github/workflows/ci.yaml",
+      props,
+      repository.fullHistory
+    ),
   ].filter((operation) => !isSkipped(operation, repository.skip));
 }
 
@@ -182,8 +187,13 @@ function copy(source: string, target: string, props: Props): Operation {
   return { props, source, target, type: "copy" };
 }
 
-function ci(source: string, target: string, props: Props): Operation {
-  return { props, source, target, type: "ci" };
+function ci(
+  source: string,
+  target: string,
+  props: Props,
+  fullHistory: boolean
+): Operation {
+  return { fullHistory, props, source, target, type: "ci" };
 }
 
 function mergeJson(source: string, target: string, props: Props): Operation {

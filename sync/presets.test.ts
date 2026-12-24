@@ -21,6 +21,7 @@ describe("getRepositoryProps", () => {
         ci: false,
         skip: [],
         formatter: "prettier",
+        fullHistory: false,
         name: "owner/repo",
         preset: "site",
       })
@@ -40,6 +41,7 @@ describe("getRepositoryProps", () => {
       ci: false,
       skip: [],
       formatter: "prettier",
+      fullHistory: false,
       name: "owner/repo",
       package: "@owner/repo",
       preset: "plugin",
@@ -93,6 +95,7 @@ describe("getOperations", () => {
       name: "owner/repo",
       preset: "site",
       formatter: "prettier",
+      fullHistory: false,
     } as const;
     const skip = [".prettierrc", "package.json/prettier.package.json"];
     const operations = getOperations({ ...base, skip });
@@ -111,6 +114,7 @@ describe("getOperations", () => {
       branch: "main",
       ci: true,
       formatter: "oxfmt",
+      fullHistory: false,
       name: "owner/repo",
       preset: "site",
       skip: [],
@@ -137,6 +141,7 @@ describe("getOperations", () => {
       branch: "main",
       ci: true,
       formatter: "prettier",
+      fullHistory: false,
       name: "owner/repo",
       preset: "site",
       skip: [],
@@ -151,6 +156,7 @@ describe("getOperations", () => {
       branch: "main",
       ci: true,
       formatter: "oxfmt",
+      fullHistory: false,
       name: "owner/repo",
       preset: "site",
       skip: [],
@@ -167,6 +173,7 @@ describe("getOperations", () => {
       branch: "main",
       ci: false,
       formatter: "oxfmt",
+      fullHistory: false,
       name: "owner/repo",
       preset: "plugin",
       skip: [],
@@ -186,6 +193,7 @@ describe("getOperations", () => {
       preset: "site",
       skip: [] as string[],
       formatter: "prettier",
+      fullHistory: false,
     } as const;
     const targets = (ci: boolean) =>
       getOperations({ ...base, ci }).map(({ target }) => target);
@@ -203,11 +211,13 @@ describe("getOperations", () => {
         ci: false,
         skip: [],
         formatter: "prettier",
+        fullHistory: false,
         name: "owner/repo",
         preset,
       });
 
       expect(operations.at(-1)).toMatchObject({
+        fullHistory: false,
         target: ".github/workflows/ci.yaml",
         type: "ci",
       });
@@ -220,6 +230,7 @@ describe("getOperations", () => {
       ci: false,
       skip: [],
       formatter: "prettier",
+      fullHistory: false,
       name: "owner/repo",
       package: "@owner/repo",
       preset: "plugin",

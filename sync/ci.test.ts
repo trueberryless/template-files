@@ -23,11 +23,18 @@ function project(scripts: string[], hasPlaywright = false): Project {
   return { hasPlaywright, scripts: new Set(scripts) };
 }
 
-function adapt(input: Project) {
-  return parse(adaptCiWorkflow(TEMPLATE, input) ?? "") as {
+function adapt(input: Project, fullHistory = false) {
+  return parse(adaptCiWorkflow(TEMPLATE, input, fullHistory) ?? "") as {
     jobs: Record<
       string,
-      { needs?: string[]; steps?: { name?: string; run?: string }[] }
+      {
+        needs?: string[];
+        steps?: {
+          name?: string;
+          run?: string;
+          with?: Record<string, unknown>;
+        }[];
+      }
     >;
   };
 }
@@ -74,6 +81,21 @@ describe("adaptCiWorkflow", () => {
         /coverage/i.test(name ?? "")
       )
     ).toBe(false);
+  });
+
+  test("checks out the full history only in jobs that build", () => {
+    const workflow = adapt(project(ALL_SCRIPTS, true), true);
+    const getCheckout = (job: string) => workflow.jobs[job]?.steps?.[0]?.with;
+
+    expect(getCheckout("check")).toEqual({
+      "fetch-depth": 0,
+      "persist-credentials": false,
+    });
+    expect(getCheckout("e2e")).toEqual({
+      "fetch-depth": 0,
+      "persist-credentials": false,
+    });
+    expect(getCheckout("test")).toEqual({ "persist-credentials": false });
   });
 
   test("returns no workflow for a repository without scripts", () => {
