@@ -38,6 +38,7 @@ import { type SyncContext, applyOperation } from "./operations.ts";
 import { getOperations } from "./presets.ts";
 import { renderTemplate } from "./props.ts";
 import {
+  SYNC_TITLE,
   closePullRequest,
   ensureLabel,
   findOpenPullRequest,
@@ -87,7 +88,7 @@ export function syncRepository(
 
     ensureLabel(repository.name);
 
-    const hash = commitChanges(checkout, "ci: update GitHub template files");
+    const hash = commitChanges(checkout, SYNC_TITLE);
 
     forcePushBranch(checkout, getBranchName(), authentication);
 
@@ -363,5 +364,5 @@ function getChangelogEntry(hash: string) {
   const repository =
     process.env["GITHUB_REPOSITORY"] ?? "trueberryless/template-files";
 
-  return `- ci: update GitHub template files - ([${hash}](https://github.com/${repository}/commit/${process.env["GITHUB_SHA"] ?? hash}))`;
+  return `- ${SYNC_TITLE} - ([${hash}](https://github.com/${repository}/commit/${process.env["GITHUB_SHA"] ?? hash}))`;
 }

@@ -1,5 +1,7 @@
 import { run } from "./shell.ts";
 
+export const SYNC_TITLE = "ci: sync template files";
+
 const BRANCH_NAME = "update-template-files";
 const LABEL = "🤖 bot";
 const TEMPLATE_REPOSITORY = "trueberryless/template-files";
@@ -118,7 +120,7 @@ export function upsertPullRequest(
       "--head",
       BRANCH_NAME,
       "--title",
-      "ci: sync template files",
+      SYNC_TITLE,
       "--body",
       body,
       "--label",
