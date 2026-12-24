@@ -354,9 +354,10 @@ function fetchFailingWorkflows(repository: string, branch: string, now: Date) {
   const failing = selectFailingWorkflows(runs, now);
   if (failing.length === 0) return failing;
 
-  // Runs of deleted workflows stay in the list.
+  // Runs of deleted workflows stay in the list, and `gh` prints nothing when no workflow is left.
   const active = JSON.parse(
-    run("gh", ["workflow", "list", "--repo", repository, "--json", "name"])
+    run("gh", ["workflow", "list", "--repo", repository, "--json", "name"]) ||
+      "[]"
   ) as { name: string }[];
 
   return failing.filter((workflow) =>
@@ -424,11 +425,16 @@ function comparePackage(entry: Repository) {
   const manifest = path && fetchFile(entry.name, path);
   if (!manifest) return;
 
-  const { name, version } = JSON.parse(manifest) as {
+  const {
+    name,
+    private: isPrivate,
+    version,
+  } = JSON.parse(manifest) as {
     name: string;
+    private?: boolean;
     version?: string;
   };
-  if (!version) return;
+  if (isPrivate || !version) return;
 
   return { latest: fetchLatestVersion(name), name, version };
 }
