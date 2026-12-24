@@ -1,5 +1,15 @@
 # template-files
 
+## 0.20.0
+
+### Minor Changes
+
+- [#410](https://github.com/trueberryless/template-files/pull/410) [`491be05`](https://github.com/trueberryless/template-files/commit/491be05073d25d85a0635d3aff294453a169c5dd) Thanks [@trueberryless](https://github.com/trueberryless)! - Formats every repository with oxfmt by default. The next sync removes the Prettier packages and config, lets the scripts that ran Prettier run oxfmt, and moves patterns a repository added to `.prettierignore` to `.oxfmtrc.json`. Set `"formatter": "prettier"` to keep Prettier, as `the-thinking-hub`, `mindspace` and `trueberryless-org` do.
+  
+  The `.oxfmtrc.json` template follows the style of the Prettier template, so switching changes little code.
+
+- [#410](https://github.com/trueberryless/template-files/pull/410) [`491be05`](https://github.com/trueberryless/template-files/commit/491be05073d25d85a0635d3aff294453a169c5dd) Thanks [@trueberryless](https://github.com/trueberryless)! - Adds the oxlint config and a `lint` script to every repository with the `plugin` preset.
+
 ## 0.19.2
 
 ### Patch Changes
