@@ -32,7 +32,12 @@ function git(args: string[], cwd: string) {
 }
 
 beforeEach(() => {
-  for (const name of ["GIT_AUTHOR_EMAIL", "GIT_AUTHOR_NAME", "GIT_COMMITTER_EMAIL", "GIT_COMMITTER_NAME"]) {
+  for (const name of [
+    "GIT_AUTHOR_EMAIL",
+    "GIT_AUTHOR_NAME",
+    "GIT_COMMITTER_EMAIL",
+    "GIT_COMMITTER_NAME",
+  ]) {
     vi.stubEnv(name, undefined);
   }
 
@@ -59,7 +64,9 @@ afterEach(() => {
 
 describe("getRepositoryUrl", () => {
   test("points at the GitHub repository", () => {
-    expect(getRepositoryUrl("owner/name")).toBe("https://github.com/owner/name.git");
+    expect(getRepositoryUrl("owner/name")).toBe(
+      "https://github.com/owner/name.git"
+    );
   });
 });
 
@@ -77,7 +84,9 @@ describe("getAuthentication", () => {
 
 describe("getAuthentication with existing git config entries", () => {
   test("appends the header instead of replacing them", () => {
-    expect(getAuthentication("secret", { GIT_CONFIG_COUNT: "2" })).toMatchObject({
+    expect(
+      getAuthentication("secret", { GIT_CONFIG_COUNT: "2" })
+    ).toMatchObject({
       GIT_CONFIG_COUNT: "3",
       GIT_CONFIG_KEY_2: "http.https://github.com/.extraheader",
     });
@@ -89,7 +98,8 @@ describe("BOT_IDENTITY", () => {
     expect(BOT_IDENTITY).toEqual({
       GIT_AUTHOR_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com",
       GIT_AUTHOR_NAME: "github-actions[bot]",
-      GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com",
+      GIT_COMMITTER_EMAIL:
+        "41898282+github-actions[bot]@users.noreply.github.com",
       GIT_COMMITTER_NAME: "github-actions[bot]",
     });
   });
@@ -106,7 +116,9 @@ describe("sync git flow", () => {
     stageChanges(checkout);
     commitChanges(checkout, "change");
 
-    expect(run("git", ["log", "-1", "--format=%an %ae %cn %ce"], checkout)).not.toContain("person");
+    expect(
+      run("git", ["log", "-1", "--format=%an %ae %cn %ce"], checkout)
+    ).not.toContain("person");
   });
 
   test("clones, commits on a new branch and pushes it", () => {
@@ -116,17 +128,33 @@ describe("sync git flow", () => {
     mkdirSync(join(checkout, ".github"));
     writeFileSync(join(checkout, ".github", "renovate.json"), "{}\n");
 
-    expect(stageChanges(checkout).toSorted()).toEqual([".github/renovate.json", "README.md"]);
+    expect(stageChanges(checkout).toSorted()).toEqual([
+      ".github/renovate.json",
+      "README.md",
+    ]);
 
     const hash = commitChanges(checkout, "ci: update GitHub template files");
 
     forcePushBranch(checkout, "update-template-files");
 
-    const remoteHead = run("git", ["rev-parse", "--short", "update-template-files"], remote);
+    const remoteHead = run(
+      "git",
+      ["rev-parse", "--short", "update-template-files"],
+      remote
+    );
 
     expect(remoteHead).toBe(hash);
     expect(
-      run("git", ["log", "-1", "--format=%an <%ae> | %cn <%ce>", "update-template-files"], remote)
+      run(
+        "git",
+        [
+          "log",
+          "-1",
+          "--format=%an <%ae> | %cn <%ce>",
+          "update-template-files",
+        ],
+        remote
+      )
     ).toBe(
       "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> | github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
     );
@@ -175,7 +203,11 @@ describe("sync git flow", () => {
 
     forcePushBranch(second, "update-template-files");
 
-    expect(run("git", ["rev-parse", "--short", "update-template-files"], remote)).toBe(hash);
-    expect(run("git", ["show", "update-template-files:README.md"], remote)).toBe("# Second");
+    expect(
+      run("git", ["rev-parse", "--short", "update-template-files"], remote)
+    ).toBe(hash);
+    expect(
+      run("git", ["show", "update-template-files:README.md"], remote)
+    ).toBe("# Second");
   });
 });

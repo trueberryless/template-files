@@ -71,15 +71,24 @@ describe("selectMirrorRepositories", () => {
 describe("readTangledBranch", () => {
   test("reads the commit of a branch", () => {
     mockTangled(0, "abc123\trefs/heads/main\n");
-    expect(readTangledBranch("owner/a", "main")).toEqual({ commit: "abc123", exists: true });
+    expect(readTangledBranch("owner/a", "main")).toEqual({
+      commit: "abc123",
+      exists: true,
+    });
   });
 
   test("tells a missing repository apart from other failures", () => {
-    mockTangled(128, "", "fatal: repository 'https://tangled.org/felixs.dev/a/' not found");
+    mockTangled(
+      128,
+      "",
+      "fatal: repository 'https://tangled.org/felixs.dev/a/' not found"
+    );
     expect(readTangledBranch("owner/a", "main").exists).toBe(false);
 
     mockTangled(128, "", "fatal: unable to access: timeout");
-    expect(() => readTangledBranch("owner/a", "main")).toThrow(/could not be read.*timeout/);
+    expect(() => readTangledBranch("owner/a", "main")).toThrow(
+      /could not be read.*timeout/
+    );
   });
 });
 

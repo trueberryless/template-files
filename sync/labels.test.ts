@@ -64,13 +64,12 @@ describe("getRepositoryLabels", () => {
       repositories: { "owner/repo": [{ color: "0E8A16", name: "📚 content" }] },
     });
 
-    expect(getRepositoryLabels(config, "owner/repo").map(({ name }) => name)).toEqual([
-      "🐛 bug",
-      "📚 content",
-    ]);
-    expect(getRepositoryLabels(config, "owner/other").map(({ name }) => name)).toEqual([
-      "🐛 bug",
-    ]);
+    expect(
+      getRepositoryLabels(config, "owner/repo").map(({ name }) => name)
+    ).toEqual(["🐛 bug", "📚 content"]);
+    expect(
+      getRepositoryLabels(config, "owner/other").map(({ name }) => name)
+    ).toEqual(["🐛 bug"]);
   });
 });
 

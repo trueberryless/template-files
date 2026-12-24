@@ -3,13 +3,19 @@ import { describe, expect, test } from "vitest";
 import { formatTable, formatWorkflowLinks } from "./summary.ts";
 
 const summaries = [
-  { changedFiles: 2, pullRequestUrl: "https://github.com/owner/a/pull/1", repository: "owner/a" },
+  {
+    changedFiles: 2,
+    pullRequestUrl: "https://github.com/owner/a/pull/1",
+    repository: "owner/a",
+  },
   { changedFiles: 0, pullRequestUrl: undefined, repository: "owner/b" },
 ];
 
 describe("formatWorkflowLinks", () => {
   test("links the merge and single repository workflows", () => {
-    expect(formatWorkflowLinks("https://github.com", "owner/template-files")).toBe(
+    expect(
+      formatWorkflowLinks("https://github.com", "owner/template-files")
+    ).toBe(
       [
         "### Next steps",
         "",
@@ -20,8 +26,12 @@ describe("formatWorkflowLinks", () => {
   });
 
   test("returns nothing outside of GitHub Actions", () => {
-    expect(formatWorkflowLinks(undefined, "owner/template-files")).toBeUndefined();
-    expect(formatWorkflowLinks("https://github.com", undefined)).toBeUndefined();
+    expect(
+      formatWorkflowLinks(undefined, "owner/template-files")
+    ).toBeUndefined();
+    expect(
+      formatWorkflowLinks("https://github.com", undefined)
+    ).toBeUndefined();
   });
 });
 
@@ -46,4 +56,3 @@ describe("formatTable", () => {
     expect(formatTable([], undefined)).not.toContain("Next steps");
   });
 });
-

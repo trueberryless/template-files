@@ -15,8 +15,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc",
-    "format": "prettier . --write",
-    "format:check": "prettier . --check",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
     "labels": "node sync/labels-all.ts",
     "lint": "oxlint",
     "merge": "node sync/merge-all.ts",
@@ -35,12 +35,10 @@
   "devDependencies": {
     "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
-    "@trivago/prettier-plugin-sort-imports": "7.0.0",
     "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
+    "oxfmt": "^0.84.0",
     "oxlint": "^1.98.0",
-    "prettier": "3.10.3",
-    "prettier-plugin-astro": "1.1.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
