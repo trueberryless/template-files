@@ -10,7 +10,10 @@ import { run } from "./shell.ts";
 
 vi.mock("./shell.ts", () => ({ run: vi.fn<typeof run>() }));
 
-function repository(name: string, deleteBranchOnMerge: boolean): FleetRepository {
+function repository(
+  name: string,
+  deleteBranchOnMerge: boolean
+): FleetRepository {
   return { defaultBranch: "main", deleteBranchOnMerge, isPrivate: false, name };
 }
 
@@ -30,7 +33,10 @@ describe("listRepositories", () => {
         .join("\n")
     );
 
-    expect(listRepositories("owner").map(({ name }) => name)).toEqual(["owner/a", "owner/b"]);
+    expect(listRepositories("owner").map(({ name }) => name)).toEqual([
+      "owner/a",
+      "owner/b",
+    ]);
     expect(vi.mocked(run).mock.calls[0]?.[1]).toEqual(
       expect.arrayContaining(["--no-archived", "--source"])
     );
@@ -57,7 +63,9 @@ describe("syncSettings", () => {
   test("never names a private repository", () => {
     const secret = { ...repository("owner/secret", false), isPrivate: true };
 
-    expect(syncSettings([secret], false).report).toContain("- **private repository**: enable");
+    expect(syncSettings([secret], false).report).toContain(
+      "- **private repository**: enable"
+    );
 
     vi.mocked(run).mockImplementationOnce(() => {
       throw new Error("Command failed: gh api repos/owner/secret");
@@ -70,7 +78,10 @@ describe("syncSettings", () => {
     expect(report).not.toContain("secret");
   });
 
-  const repositories = [repository("owner/a", false), repository("owner/b", true)];
+  const repositories = [
+    repository("owner/a", false),
+    repository("owner/b", true),
+  ];
 
   test("updates only the repositories that differ", () => {
     expect(syncSettings(repositories, false)).toEqual({
@@ -93,7 +104,9 @@ describe("syncSettings", () => {
   });
 
   test("changes nothing in a dry run", () => {
-    expect(syncSettings(repositories, true).report).toContain("Planned setting changes");
+    expect(syncSettings(repositories, true).report).toContain(
+      "Planned setting changes"
+    );
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -108,6 +121,8 @@ describe("syncSettings", () => {
     );
 
     expect(failed).toBe(true);
-    expect(report).toContain("- **owner/a**: failed, HTTP 403\n- **owner/c**: enable");
+    expect(report).toContain(
+      "- **owner/a**: failed, HTTP 403\n- **owner/c**: enable"
+    );
   });
 });

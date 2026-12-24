@@ -102,13 +102,15 @@ describe("pruneBranches", () => {
   }
 
   beforeEach(() => {
-    vi.mocked(run).mockReset().mockImplementation((_command, args) =>
-      args[1] === "graphql"
-        ? [branch("fix/a#1"), branch("wip", { unmergedCommits: 1 })]
-            .map((entry) => JSON.stringify(entry))
-            .join("\n")
-        : ""
-    );
+    vi.mocked(run)
+      .mockReset()
+      .mockImplementation((_command, args) =>
+        args[1] === "graphql"
+          ? [branch("fix/a#1"), branch("wip", { unmergedCommits: 1 })]
+              .map((entry) => JSON.stringify(entry))
+              .join("\n")
+          : ""
+      );
   });
 
   test("only reports in a dry run", () => {
@@ -119,8 +121,12 @@ describe("pruneBranches", () => {
   });
 
   test("deletes the selected branches", () => {
-    expect(pruneBranches([repository], { dryRun: false, now: NOW }).failed).toBe(false);
-    expect(getDeletedPaths()).toEqual(["repos/owner/a/git/refs/heads/fix/a%231"]);
+    expect(
+      pruneBranches([repository], { dryRun: false, now: NOW }).failed
+    ).toBe(false);
+    expect(getDeletedPaths()).toEqual([
+      "repos/owner/a/git/refs/heads/fix/a%231",
+    ]);
   });
 
   test("names neither private repositories nor their branches", () => {

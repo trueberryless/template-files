@@ -6,7 +6,10 @@ describe("keepHigherVersions", () => {
   test("never lowers a dependency or the package manager", () => {
     const ours = {
       packageManager: "pnpm@12.6.0",
-      devDependencies: { prettier: "3.10.1", "prettier-plugin-astro": "^1.1.1" },
+      devDependencies: {
+        prettier: "3.10.1",
+        "prettier-plugin-astro": "^1.1.1",
+      },
     };
     const merged = {
       packageManager: "pnpm@11.28.0",

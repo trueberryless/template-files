@@ -100,7 +100,8 @@ export interface PullRequest {
 }
 
 export type MergeDecision =
-  { action: "merge" } | { action: "skip"; reason: string };
+  | { action: "merge" }
+  | { action: "skip"; reason: string };
 
 export interface MergeResult {
   merged: boolean;

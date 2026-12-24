@@ -20,7 +20,10 @@ vi.mock("./shell.ts", () => ({ run: vi.fn<typeof run>() }));
 const NOW = new Date("2026-12-21T07:00:00Z");
 const LOCK = JSON.stringify({ commit: "1111111aaaa", files: {} });
 
-function repository(name: string, overrides: Partial<RepositoryReport> = {}): RepositoryReport {
+function repository(
+  name: string,
+  overrides: Partial<RepositoryReport> = {}
+): RepositoryReport {
   return {
     errors: [],
     failingWorkflows: [],
@@ -34,8 +37,19 @@ function repository(name: string, overrides: Partial<RepositoryReport> = {}): Re
   };
 }
 
-function pullRequest(number: number, author: string, age: number, branch = "fix/a") {
-  return { age, author, branch, number, url: `https://github.com/owner/b/pull/${number}` };
+function pullRequest(
+  number: number,
+  author: string,
+  age: number,
+  branch = "fix/a"
+) {
+  return {
+    age,
+    author,
+    branch,
+    number,
+    url: `https://github.com/owner/b/pull/${number}`,
+  };
 }
 
 function workflowRun(overrides: Partial<WorkflowRun> = {}): WorkflowRun {
@@ -58,7 +72,9 @@ const REPORT: FleetReport = {
   repositories: [
     repository("owner/b", {
       errors: [{ check: "npm", message: "a | b" }],
-      failingWorkflows: [{ age: 2, name: "CI", url: "https://example.com/run" }],
+      failingWorkflows: [
+        { age: 2, name: "CI", url: "https://example.com/run" },
+      ],
       lock: { behind: 3, commit: "1111111aaaa" },
       npm: { latest: "1.0.0", name: "b", version: "1.1.0" },
       pullRequests: [
@@ -155,7 +171,10 @@ describe("formatFleetReport", () => {
     const reversed = {
       ...REPORT,
       repositories: REPORT.repositories
-        .map((entry) => ({ ...entry, pullRequests: entry.pullRequests.toReversed() }))
+        .map((entry) => ({
+          ...entry,
+          pullRequests: entry.pullRequests.toReversed(),
+        }))
         .toReversed(),
     };
 
@@ -203,7 +222,9 @@ describe("selectFailingWorkflows", () => {
 });
 
 describe("inspectRepository", () => {
-  const [entry] = parseConfig({ repositories: [{ name: "owner/a", preset: "plugin" }] });
+  const [entry] = parseConfig({
+    repositories: [{ name: "owner/a", preset: "plugin" }],
+  });
   const fleetRepository = {
     defaultBranch: "main",
     deleteBranchOnMerge: true,
@@ -221,8 +242,13 @@ describe("inspectRepository", () => {
     vi.mocked(run).mockImplementation((command, args) => {
       const call = [command, ...args].join(" ");
 
-      if (call.startsWith("gh run list")) return JSON.stringify([workflowRun(), workflowRun({ workflowName: "Deleted" })]);
-      if (call.startsWith("gh workflow list")) return JSON.stringify([{ name: "CI" }]);
+      if (call.startsWith("gh run list"))
+        return JSON.stringify([
+          workflowRun(),
+          workflowRun({ workflowName: "Deleted" }),
+        ]);
+      if (call.startsWith("gh workflow list"))
+        return JSON.stringify([{ name: "CI" }]);
       if (call.startsWith("gh pr list")) {
         return JSON.stringify([
           {
@@ -235,39 +261,62 @@ describe("inspectRepository", () => {
         ]);
       }
       if (call.includes("template-files.json")) return LOCK;
-      if (call.includes("packages/a/package.json")) return JSON.stringify({ name: "a", version: "1.1.0" });
+      if (call.includes("packages/a/package.json"))
+        return JSON.stringify({ name: "a", version: "1.1.0" });
       if (call.startsWith("gh api graphql --paginate")) {
         return [
           { ...branch, name: "wip" },
           { ...branch, name: "main" },
           { ...branch, name: "merged", unmergedCommits: 0 },
-          { ...branch, name: "squashed", pullRequests: [{ headCommit: "tip", state: "MERGED" }] },
+          {
+            ...branch,
+            name: "squashed",
+            pullRequests: [{ headCommit: "tip", state: "MERGED" }],
+          },
         ]
           .map((entry) => JSON.stringify(entry))
           .join("\n");
       }
-      if (call.startsWith("npm view")) return JSON.stringify({ latest: "1.0.0" });
+      if (call.startsWith("npm view"))
+        return JSON.stringify({ latest: "1.0.0" });
       if (call.startsWith("git rev-list")) return "2";
       if (call.startsWith("git ls-remote")) return "aaa\trefs/heads/main";
 
       throw new Error(`Unexpected command: ${call}`);
     });
-    vi.mocked(spawnSync).mockReturnValue({ status: 0, stderr: "", stdout: "bbb\trefs/heads/main\n" } as never);
+    vi.mocked(spawnSync).mockReturnValue({
+      status: 0,
+      stderr: "",
+      stdout: "bbb\trefs/heads/main\n",
+    } as never);
   }
 
   test("collects every check", () => {
     mockCommands();
 
     expect(
-      inspectRepository(fleetRepository, { entry, isMirrored: true, now: NOW, token: "token" })
+      inspectRepository(fleetRepository, {
+        entry,
+        isMirrored: true,
+        now: NOW,
+        token: "token",
+      })
     ).toEqual({
       errors: [],
-      failingWorkflows: [{ age: 2, name: "CI", url: "https://example.com/run" }],
+      failingWorkflows: [
+        { age: 2, name: "CI", url: "https://example.com/run" },
+      ],
       lock: { behind: 2, commit: "1111111aaaa" },
       name: "owner/a",
       npm: { latest: "1.0.0", name: "a", version: "1.1.0" },
       pullRequests: [
-        { age: 20, author: "app/renovate", branch: "renovate/astro", number: 3, url: "https://example.com/3" },
+        {
+          age: 20,
+          author: "app/renovate",
+          branch: "renovate/astro",
+          number: 3,
+          url: "https://example.com/3",
+        },
       ],
       staleBranches: [{ age: 354, name: "wip" }],
       tangled: { github: "aaa", tangled: "bbb" },
@@ -309,7 +358,11 @@ describe("upsertIssue", () => {
       upsert([
         { author: bot, number: 9, title: "Fleet report" },
         { author: bot, number: 5, title: "Fleet report" },
-        { author: { is_bot: false, login: "stranger" }, number: 1, title: "Fleet report" },
+        {
+          author: { is_bot: false, login: "stranger" },
+          number: 1,
+          title: "Fleet report",
+        },
       ])
     ).toEqual(["issue", "edit", "5"]);
     expect(vi.mocked(run).mock.calls[0]?.[1]).toContain("all");

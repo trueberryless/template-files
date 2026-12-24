@@ -34,26 +34,35 @@ describe("getChecksState", () => {
     ).toBe("passing");
   });
 
-  test.each(["FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"])(
-    "fails for a %s check run",
-    (conclusion) => {
-      expect(
-        getChecksState([{ __typename: "CheckRun", conclusion, status: "COMPLETED" }])
-      ).toBe("failing");
-    }
-  );
+  test.each([
+    "FAILURE",
+    "TIMED_OUT",
+    "CANCELLED",
+    "ACTION_REQUIRED",
+    "STARTUP_FAILURE",
+  ])("fails for a %s check run", (conclusion) => {
+    expect(
+      getChecksState([
+        { __typename: "CheckRun", conclusion, status: "COMPLETED" },
+      ])
+    ).toBe("failing");
+  });
 
   test.each(["FAILURE", "ERROR"])("fails for a %s status", (state) => {
-    expect(getChecksState([{ __typename: "StatusContext", state }])).toBe("failing");
+    expect(getChecksState([{ __typename: "StatusContext", state }])).toBe(
+      "failing"
+    );
   });
 
   test("is pending while a check runs or a status is expected", () => {
     expect(
-      getChecksState([{ __typename: "CheckRun", conclusion: null, status: "IN_PROGRESS" }])
+      getChecksState([
+        { __typename: "CheckRun", conclusion: null, status: "IN_PROGRESS" },
+      ])
     ).toBe("pending");
-    expect(getChecksState([{ __typename: "StatusContext", state: "PENDING" }])).toBe(
-      "pending"
-    );
+    expect(
+      getChecksState([{ __typename: "StatusContext", state: "PENDING" }])
+    ).toBe("pending");
   });
 
   test("reports a failure before a pending check", () => {
@@ -80,17 +89,31 @@ describe("decideMerge", () => {
   test.each([
     [undefined, "No open sync pull request"],
     [pullRequest({ isDraft: true }), "Draft"],
-    [pullRequest({ mergeable: "CONFLICTING" }), "Merge conflict, run “Sync one repository” to recreate it"],
-    [pullRequest({ mergeable: "UNKNOWN" }), "GitHub is still checking mergeability, run again shortly"],
+    [
+      pullRequest({ mergeable: "CONFLICTING" }),
+      "Merge conflict, run “Sync one repository” to recreate it",
+    ],
+    [
+      pullRequest({ mergeable: "UNKNOWN" }),
+      "GitHub is still checking mergeability, run again shortly",
+    ],
     [
       pullRequest({
-        statusCheckRollup: [{ __typename: "CheckRun", conclusion: "FAILURE", status: "COMPLETED" }],
+        statusCheckRollup: [
+          {
+            __typename: "CheckRun",
+            conclusion: "FAILURE",
+            status: "COMPLETED",
+          },
+        ],
       }),
       "Checks are failing",
     ],
     [
       pullRequest({
-        statusCheckRollup: [{ __typename: "CheckRun", conclusion: null, status: "IN_PROGRESS" }],
+        statusCheckRollup: [
+          { __typename: "CheckRun", conclusion: null, status: "IN_PROGRESS" },
+        ],
       }),
       "Checks are still running",
     ],
@@ -101,9 +124,24 @@ describe("decideMerge", () => {
 
 describe("formatMergeReport", () => {
   const results = [
-    { merged: true, outcome: "Merged", pullRequestUrl: "https://example.com/1", repository: "owner/a" },
-    { merged: false, outcome: "Checks are failing", pullRequestUrl: "https://example.com/2", repository: "owner/b" },
-    { merged: false, outcome: "No open sync pull request", pullRequestUrl: undefined, repository: "owner/c" },
+    {
+      merged: true,
+      outcome: "Merged",
+      pullRequestUrl: "https://example.com/1",
+      repository: "owner/a",
+    },
+    {
+      merged: false,
+      outcome: "Checks are failing",
+      pullRequestUrl: "https://example.com/2",
+      repository: "owner/b",
+    },
+    {
+      merged: false,
+      outcome: "No open sync pull request",
+      pullRequestUrl: undefined,
+      repository: "owner/c",
+    },
   ];
 
   test("counts the merged pull requests", () => {
@@ -123,10 +161,19 @@ describe("formatMergeReport", () => {
 
   test("counts the pull requests a dry run would merge", () => {
     const report = formatMergeReport(
-      [{ merged: false, outcome: "Would merge", pullRequestUrl: "https://example.com/1", repository: "owner/a" }],
+      [
+        {
+          merged: false,
+          outcome: "Would merge",
+          pullRequestUrl: "https://example.com/1",
+          repository: "owner/a",
+        },
+      ],
       true
     );
 
-    expect(report.split("\n")[0]).toBe("### Sync pull requests that would be merged: 1");
+    expect(report.split("\n")[0]).toBe(
+      "### Sync pull requests that would be merged: 1"
+    );
   });
 });

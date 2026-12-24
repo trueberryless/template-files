@@ -548,7 +548,8 @@ export interface RepositoryReport {
   lock: LockState | undefined;
   name: string;
   npm:
-    { latest: string | undefined; name: string; version: string } | undefined;
+    | { latest: string | undefined; name: string; version: string }
+    | undefined;
   pullRequests: OpenPullRequest[];
   staleBranches: { age: number; name: string }[];
   tangled: { github: string; tangled: string | undefined } | undefined;
