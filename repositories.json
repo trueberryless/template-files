@@ -256,6 +256,20 @@
       "skip": [".changeset/config.json"]
     },
     {
+      "name": "trueberryless/awesome-starlight",
+      "preset": "site",
+      "ci": true,
+      "homepage": "https://github.com/trueberryless/awesome-starlight",
+      "skip": ["README.md", "CONTRIBUTING.md"]
+    },
+    {
+      "name": "trueberryless/awesome-atproto",
+      "preset": "site",
+      "ci": true,
+      "homepage": "https://github.com/trueberryless/awesome-atproto",
+      "skip": ["README.md", "CONTRIBUTING.md"]
+    },
+    {
       "name": "trueberryless/astro-docs-i18n-reviewer",
       "preset": "site",
       "package": "astro-docs-i18n-reviewer-monorepo"
