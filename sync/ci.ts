@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Document, isMap, isScalar, isSeq, parseDocument } from "yaml";
 
@@ -9,34 +9,57 @@ const PLAYWRIGHT_CONFIGS = [
   "playwright.config.mjs",
 ];
 const PNPM_COMMANDS = new Set(["add", "dlx", "exec", "i", "install", "run"]);
+const PNPM_FILTER_RE = /^pnpm\s+--filter\s+(\S+)\s+(?:run\s+)?([\w:.-]+)$/;
+const VITEST_RE = /^vitest(?:\s+run)?$/;
 const PNPM_SCRIPT_RE = /^pnpm\s+(?:--silent\s+)?(?:run\s+)?([\w:.-]+)/;
 
 export interface Project {
   hasPlaywright: boolean;
+  /** Whether `pnpm test` hands its arguments to Vitest, so the test job can run only the affected tests. */
+  hasVitest: boolean;
   scripts: Set<string>;
 }
 
 export function readProject(path: string): Project {
-  const packageJsonPath = join(path, "package.json");
-  const packageJson = existsSync(packageJsonPath)
-    ? (JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
-        scripts?: Record<string, string>;
-      })
-    : {};
+  const { scripts = {} } = readManifest(join(path, "package.json"));
 
   return {
     hasPlaywright: PLAYWRIGHT_CONFIGS.some((name) =>
       existsSync(join(path, name))
     ),
-    scripts: new Set(Object.keys(packageJson.scripts ?? {})),
+    hasVitest: isVitest(scripts["test"], path),
+    scripts: new Set(Object.keys(scripts)),
   };
+}
+
+function isVitest(script: string | undefined, path: string) {
+  if (script === undefined) return false;
+  if (VITEST_RE.test(script)) return true;
+
+  const [, name, target] = PNPM_FILTER_RE.exec(script) ?? [];
+  if (!name || !target) return false;
+
+  return globSync("{*,packages/*}/package.json", { cwd: path })
+    .map((file) => readManifest(join(path, file)))
+    .some(
+      (manifest) =>
+        manifest.name === name &&
+        VITEST_RE.test(manifest.scripts?.[target] ?? "")
+    );
+}
+
+function readManifest(path: string): Manifest {
+  return existsSync(path)
+    ? (JSON.parse(readFileSync(path, "utf8")) as Manifest)
+    : {};
 }
 
 /**
  * Trims the CI workflow template to what a repository can run: steps that call a missing `package.json` script are
  * removed, the end-to-end job only stays with a Playwright config, the test job falls back to `pnpm test` without a
  * `test:coverage` script, and the final `ci` job only waits for the jobs that are left. Returns `undefined` when no job
- * is left, because the repository has nothing for CI to run. With `fullHistory`, the jobs that build check out every
+ * is left, because the repository has nothing for CI to run. Without Vitest, the test job always runs the full suite, and
+ * the weekly run that makes up for the affected tests is dropped. With `fullHistory`, the jobs that build check out every
  * commit instead of only the latest one.
  */
 export function adaptCiWorkflow(
@@ -50,6 +73,7 @@ export function adaptCiWorkflow(
 
   if (!project.hasPlaywright) jobs.delete("e2e");
   adaptTestJob(document, project);
+  if (!project.hasVitest) removeAffectedTests(document);
 
   for (const pair of jobs.items) {
     const steps = document.getIn(["jobs", pair.key, "steps"]);
@@ -112,6 +136,30 @@ function adaptTestJob(document: Document, { scripts }: Project) {
   });
 }
 
+function removeAffectedTests(document: Document) {
+  document.deleteIn(["on", "schedule"]);
+
+  const steps = document.getIn(["jobs", "test", "steps"]);
+  if (!isSeq(steps)) return;
+
+  steps.items = steps.items.filter(
+    (step) => !isMap(step) || step.get("id") !== "affected"
+  );
+
+  for (const step of steps.items) {
+    if (!isMap(step)) continue;
+
+    if (step.has("with")) step.deleteIn(["with", "fetch-depth"]);
+
+    if (step.get("id") === "full") {
+      step.delete("id");
+      step.delete("if");
+    } else if (String(step.get("if")).includes("steps.full")) {
+      step.set("if", "${{ !cancelled() }}");
+    }
+  }
+}
+
 function fetchFullHistory(document: Document, job: string) {
   const steps = document.getIn(["jobs", job, "steps"]);
   if (!isSeq(steps)) return;
@@ -143,4 +191,9 @@ function hasScriptStep(document: Document, job: string) {
 function getScript(run: string) {
   const script = PNPM_SCRIPT_RE.exec(run.trim())?.[1];
   return script && !PNPM_COMMANDS.has(script) ? script : undefined;
+}
+
+interface Manifest {
+  name?: string;
+  scripts?: Record<string, string>;
 }

@@ -8,6 +8,7 @@ import {
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
 
+import { createAgentsBlock, replaceAgentsBlock } from "./agents.ts";
 import { adaptCiWorkflow, readProject } from "./ci.ts";
 import {
   addMissingLines,
@@ -23,6 +24,7 @@ import { getExtraIgnorePatterns, removePrettier } from "./prettier.ts";
 import { renderTemplate } from "./props.ts";
 import { type FileKind, mergeValues } from "./three-way-values.ts";
 import { type MergeResult, mergeSyncedFile } from "./three-way.ts";
+import { replaceTsx } from "./tsx.ts";
 import type { Operation, Props } from "./types.ts";
 import { keepHigherVersions } from "./versions.ts";
 
@@ -73,6 +75,31 @@ export function applyOperation(
       const content = readFileSync(target, "utf8");
       const removed = removePrettier(content);
       if (removed !== content) writeFileSync(target, removed);
+    }
+    return {};
+  }
+
+  if (operation.type === "replace-tsx") {
+    if (existsSync(target)) {
+      const content = readFileSync(target, "utf8");
+      const replaced = replaceTsx(content, targetPath);
+      if (replaced !== content) writeFileSync(target, replaced);
+    }
+    return {};
+  }
+
+  if (operation.type === "agents") {
+    const manifestPath = join(targetPath, operation.source);
+    if (!existsSync(manifestPath)) return {};
+
+    const block = createAgentsBlock(readFileSync(manifestPath, "utf8"));
+    const content = existsSync(target)
+      ? readFileSync(target, "utf8")
+      : undefined;
+    const replaced = replaceAgentsBlock(content, block && format(block));
+
+    if (replaced !== undefined && replaced !== content) {
+      writeFileSync(target, replaced);
     }
     return {};
   }
@@ -219,11 +246,13 @@ function mergeStructuredText(
 function getContent(
   type: Exclude<
     Operation["type"],
+    | "agents"
     | "ci"
     | "delete"
     | "move-ignore-patterns"
     | "prune-yaml-list"
     | "remove-prettier"
+    | "replace-tsx"
   >,
   existing: string | undefined,
   template: string

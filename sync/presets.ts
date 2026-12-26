@@ -10,7 +10,8 @@ export function getOperations(repository: Repository): Operation[] {
   return [
     ...getCommonOperations(repository, props),
     ...getPresetOperations(repository, props),
-    // Last, so the workflow is trimmed to the package.json scripts as the other operations left them.
+    // Last, so they see the package.json scripts as the other operations left them.
+    agents(PACKAGE_JSON, "AGENTS.md"),
     ci(
       ".github/workflows/ci.yaml",
       ".github/workflows/ci.yaml",
@@ -74,6 +75,8 @@ function getCommonOperations(
     remove(".github/FUNDING.yml"),
     remove(".github/renovate.json5"),
     remove(".github/workflows/tangle.yaml"),
+    remove(".nvmrc"),
+    replaceTsx(PACKAGE_JSON),
   ];
 }
 
@@ -187,6 +190,10 @@ function copy(source: string, target: string, props: Props): Operation {
   return { props, source, target, type: "copy" };
 }
 
+function agents(source: string, target: string): Operation {
+  return { source, target, type: "agents" };
+}
+
 function ci(
   source: string,
   target: string,
@@ -226,6 +233,10 @@ function moveIgnorePatterns(source: string, target: string): Operation {
 
 function removePrettier(target: string): Operation {
   return { target, type: "remove-prettier" };
+}
+
+function replaceTsx(target: string): Operation {
+  return { target, type: "replace-tsx" };
 }
 
 function pruneReleaseAgeExcludes(): Operation {
