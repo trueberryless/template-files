@@ -8,6 +8,7 @@ import {
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
 
+import { createAgentsBlock, replaceAgentsBlock } from "./agents.ts";
 import { adaptCiWorkflow, readProject } from "./ci.ts";
 import {
   addMissingLines,
@@ -83,6 +84,22 @@ export function applyOperation(
       const content = readFileSync(target, "utf8");
       const replaced = replaceTsx(content, targetPath);
       if (replaced !== content) writeFileSync(target, replaced);
+    }
+    return {};
+  }
+
+  if (operation.type === "agents") {
+    const manifestPath = join(targetPath, operation.source);
+    if (!existsSync(manifestPath)) return {};
+
+    const block = createAgentsBlock(readFileSync(manifestPath, "utf8"));
+    const content = existsSync(target)
+      ? readFileSync(target, "utf8")
+      : undefined;
+    const replaced = replaceAgentsBlock(content, block && format(block));
+
+    if (replaced !== undefined && replaced !== content) {
+      writeFileSync(target, replaced);
     }
     return {};
   }
@@ -229,6 +246,7 @@ function mergeStructuredText(
 function getContent(
   type: Exclude<
     Operation["type"],
+    | "agents"
     | "ci"
     | "delete"
     | "move-ignore-patterns"

@@ -38,6 +38,7 @@ Files are synced in one of these ways:
 - **merge-json**: the template is deep-merged into the existing file and its values win (`package.json`), except that dependency and `packageManager` versions are never lowered. With a lock file, keys you changed since the last sync stay, see the [three-way sync](./docs/three-way-sync.md).
 - **merge-yaml**: the template provides defaults, existing values win, lists are unioned and comments stay (`pnpm-workspace.yaml`). With a lock file, values the template changed reach keys you left as they were.
 - **add-missing-lines**: missing patterns are appended, existing lines are kept (`.gitignore`, `.prettierignore`).
+- **agents**: a managed block in `AGENTS.md` lists the check commands from the repository's `package.json` scripts. The file is created when it is missing, and the text around the block is never touched.
 - **replace-license**: only the `## License` section of a README is replaced.
 - **prune-yaml-list**: version-pinned entries (`name@1.2.3`) are removed from `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, name patterns stay.
 - **remove-prettier**: the Prettier packages are removed from `package.json` and its scripts run oxfmt instead.

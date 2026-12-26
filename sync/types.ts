@@ -3,6 +3,7 @@ export type Preset = "site" | "plugin" | "tooling";
 export type Props = Record<string, string>;
 
 export type Operation =
+  | { type: "agents"; source: string; target: string }
   | { type: "copy"; source: string; target: string; props: Props }
   | {
       type: "ci";
