@@ -52,9 +52,14 @@ Every repository gets [`.node-version`](./templates/.node-version), the single p
 
 ## Workflows
 
+1. A push to `main` with a changeset opens or updates the release pull request.
+2. Merging the release pull request syncs every repository and publishes a GitHub release.
+3. Every Monday, dependency updates that came without a changeset get one, so they show up in the release pull request.
+
 | Workflow                                                           | Trigger                                                   | What it does                                                                                                                                                              |
 | ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Update Template Files Across Repos](./.github/workflows/sync.yaml) | a change to `templates/`, `sync/`, `repositories.json` or `package.json` on `main`, or by hand | Syncs every repository, writes a report and publishes a GitHub release for a new version. A push only syncs while the repository variable `SYNC_ENABLED` is `true` |
+| [Update Template Files Across Repos](./.github/workflows/sync.yaml) | a change to `.changeset/`, `templates/`, `sync/`, `repositories.json` or `package.json` on `main`, or by hand | Opens or updates the release pull request. When that is merged, or when started by hand, it also syncs every repository, writes a report and publishes a GitHub release for a new version. A merged release only syncs while the repository variable `SYNC_ENABLED` is `true` |
+| [Weekly changeset](./.github/workflows/weekly-changeset.yaml) | every Monday, or by hand | Commits a patch changeset to `main` when files changed since the last release and no changeset is pending |
 | [Sync one repository](./.github/workflows/sync-repository.yaml)    | by hand, with the repository (`owner/name`)               | Syncs a single repository again, for example after a merge conflict. The pull request is recreated from the current default branch                                    |
 | [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | every day, 20 minutes after a sync, or by hand, optionally as a dry run and with a merge method | Squash-merges every open sync pull request that is mergeable and has no failing or running checks, and lists why the others were skipped                                       |
 | [Sync labels](./.github/workflows/sync-labels.yaml) | a change to `labels.json` on `main`, every Monday, or by hand | Applies `labels.json` to every repository of the owner that is neither archived nor a fork. See [Labels](#labels) |
