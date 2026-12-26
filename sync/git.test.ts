@@ -133,7 +133,7 @@ describe("sync git flow", () => {
       "README.md",
     ]);
 
-    const hash = commitChanges(checkout, "ci: update GitHub template files");
+    const hash = commitChanges(checkout, "ci: sync template files");
 
     forcePushBranch(checkout, "update-template-files");
 

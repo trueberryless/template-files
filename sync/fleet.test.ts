@@ -238,9 +238,12 @@ describe("inspectRepository", () => {
     unmergedCommits: 1,
   };
 
-  function mockCommands() {
+  function mockCommands(overrides: Record<string, string> = {}) {
     vi.mocked(run).mockImplementation((command, args) => {
       const call = [command, ...args].join(" ");
+      const override = Object.keys(overrides).find((key) => call.includes(key));
+
+      if (override) return overrides[override] ?? "";
 
       if (call.startsWith("gh run list"))
         return JSON.stringify([
@@ -321,6 +324,43 @@ describe("inspectRepository", () => {
       staleBranches: [{ age: 354, name: "wip" }],
       tangled: { github: "aaa", tangled: "bbb" },
     });
+  });
+
+  test("ignores failed runs when no workflow is left", () => {
+    mockCommands({ "gh workflow list": "" });
+
+    const { errors, failingWorkflows } = inspectRepository(fleetRepository, {
+      entry,
+      isMirrored: false,
+      now: NOW,
+      token: "token",
+    });
+
+    expect(errors).toEqual([]);
+    expect(failingWorkflows).toEqual([]);
+  });
+
+  test("does not look up private packages on npm", () => {
+    mockCommands({
+      "packages/a/package.json": JSON.stringify({
+        name: "a",
+        private: true,
+        version: "0.0.0",
+      }),
+    });
+
+    const { errors, npm } = inspectRepository(fleetRepository, {
+      entry,
+      isMirrored: false,
+      now: NOW,
+      token: "token",
+    });
+
+    expect(errors).toEqual([]);
+    expect(npm).toBeUndefined();
+    expect(
+      vi.mocked(run).mock.calls.some(([command]) => command === "npm")
+    ).toBe(false);
   });
 
   test("reports failing checks instead of throwing", () => {

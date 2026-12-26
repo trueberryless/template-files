@@ -113,7 +113,11 @@ export function applyOperation(
   mkdirSync(dirname(target), { recursive: true });
 
   if (operation.type === "ci") {
-    const adapted = adaptCiWorkflow(template, readProject(targetPath));
+    const adapted = adaptCiWorkflow(
+      template,
+      readProject(targetPath),
+      operation.fullHistory
+    );
 
     if (adapted === undefined) {
       // Only remove a workflow an earlier sync wrote, never one the repository added itself.
