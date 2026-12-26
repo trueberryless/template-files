@@ -1,5 +1,11 @@
 # template-files
 
+## 0.22.0
+
+### Minor Changes
+
+- [#415](https://github.com/trueberryless/template-files/pull/415) [`9498c11`](https://github.com/trueberryless/template-files/commit/9498c115fb74f3aa56bc3220c38febf32ac1f8a2) Thanks [@trueberryless](https://github.com/trueberryless)! - Syncs the repositories only when a release is merged instead of on every push, and adds a weekly changeset for dependency updates that came without one.
+
 ## 0.21.0
 
 ### Minor Changes
