@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [<%= branchName %>]
   merge_group:
+  workflow_dispatch:
   schedule:
     - cron: "17 4 * * 1"
 
@@ -138,11 +139,7 @@ jobs:
 
       - name: Install Playwright browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+        run: pnpm exec playwright install chromium
 
       - name: Build
         run: pnpm build
