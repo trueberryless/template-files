@@ -1,5 +1,19 @@
 # template-files
 
+## 0.21.0
+
+### Minor Changes
+
+- [#413](https://github.com/trueberryless/template-files/pull/413) [`c38bd14`](https://github.com/trueberryless/template-files/commit/c38bd14705225ca6e3e17eb0b243d5e1f0bb0b85) Thanks [@trueberryless](https://github.com/trueberryless)! - Adds `awesome-starlight` and `awesome-atproto` to the synced repositories.
+
+- [#413](https://github.com/trueberryless/template-files/pull/413) [`c38bd14`](https://github.com/trueberryless/template-files/commit/c38bd14705225ca6e3e17eb0b243d5e1f0bb0b85) Thanks [@trueberryless](https://github.com/trueberryless)! - Adds a `fullHistory` option that checks out the full git history in the CI jobs that build, and sets it for `mutanuq`.
+
+### Patch Changes
+
+- [#413](https://github.com/trueberryless/template-files/pull/413) [`c38bd14`](https://github.com/trueberryless/template-files/commit/c38bd14705225ca6e3e17eb0b243d5e1f0bb0b85) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes failed checks in the fleet report for private packages and for repositories without workflows.
+
+- [#413](https://github.com/trueberryless/template-files/pull/413) [`c38bd14`](https://github.com/trueberryless/template-files/commit/c38bd14705225ca6e3e17eb0b243d5e1f0bb0b85) Thanks [@trueberryless](https://github.com/trueberryless)! - Uses `ci: sync template files` for the commit, the title and the changelog entry of every sync pull request.
+
 ## 0.20.0
 
 ### Minor Changes
