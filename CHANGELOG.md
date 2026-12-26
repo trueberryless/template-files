@@ -1,5 +1,13 @@
 # template-files
 
+## 0.22.1
+
+### Patch Changes
+
+- [#417](https://github.com/trueberryless/template-files/pull/417) [`4066965`](https://github.com/trueberryless/template-files/commit/40669652ba88c4e0623ba9878f5c33bc2503f0ea) Thanks [@trueberryless](https://github.com/trueberryless)! - Removes the `ci` option from `awesome-starlight` and `awesome-atproto`, so their CI only runs the scripts they already have.
+
+- [#417](https://github.com/trueberryless/template-files/pull/417) [`4066965`](https://github.com/trueberryless/template-files/commit/40669652ba88c4e0623ba9878f5c33bc2503f0ea) Thanks [@trueberryless](https://github.com/trueberryless)! - Updates the daily merge of sync pull requests to run its script with `pnpm run merge`.
+
 ## 0.22.0
 
 ### Minor Changes
