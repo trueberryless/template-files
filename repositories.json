@@ -283,6 +283,24 @@
         ".github/workflows/ci.yaml",
         ".github/workflows/format.yaml"
       ]
+    },
+    {
+      "name": "trueberryless/webring.space",
+      "preset": "site",
+      "package": "webring-space",
+      "homepage": "https://webring.space/",
+      "skip": ["README.md", ".oxfmtrc.json", ".github/workflows/ci.yaml"]
+    },
+    {
+      "name": "trueberryless/terraform-variables-resolution",
+      "preset": "tooling",
+      "package": "terraform-variables-resolution-monorepo",
+      "homepage": "https://github.com/trueberryless/terraform-variables-resolution",
+      "skip": [
+        "README.md",
+        ".changeset/config.json",
+        ".github/workflows/ci.yaml"
+      ]
     }
   ]
 }
