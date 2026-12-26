@@ -1,5 +1,15 @@
 # template-files
 
+## 0.23.0
+
+### Minor Changes
+
+- [#419](https://github.com/trueberryless/template-files/pull/419) [`f94fe02`](https://github.com/trueberryless/template-files/commit/f94fe02836dfcabb3750bff26a40ba91690e1203) Thanks [@trueberryless](https://github.com/trueberryless)! - Runs only the tests a pull request affects in the CI workflow of every repository whose `test` script is Vitest. Pushes to the default branch and a weekly run keep the full suite with coverage. A pull request also gets the full suite when it changes anything but source files, or when no test is selected.
+
+- [#419](https://github.com/trueberryless/template-files/pull/419) [`f94fe02`](https://github.com/trueberryless/template-files/commit/f94fe02836dfcabb3750bff26a40ba91690e1203) Thanks [@trueberryless](https://github.com/trueberryless)! - Adds a managed block to the `AGENTS.md` of every repository that lists its check commands, with oxlint in its `agent` format. Text outside the block stays as it is.
+
+- [#419](https://github.com/trueberryless/template-files/pull/419) [`f94fe02`](https://github.com/trueberryless/template-files/commit/f94fe02836dfcabb3750bff26a40ba91690e1203) Thanks [@trueberryless](https://github.com/trueberryless)! - Removes `.nvmrc` from every repository in favor of `.node-version`, and runs TypeScript files with `node` instead of tsx or ts-node in repositories where type stripping is enough.
+
 ## 0.22.1
 
 ### Patch Changes
