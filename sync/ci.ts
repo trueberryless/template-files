@@ -14,9 +14,9 @@ const VITEST_RE = /^vitest(?:\s+run)?$/;
 const PNPM_SCRIPT_RE = /^pnpm\s+(?:--silent\s+)?(?:run\s+)?([\w:.-]+)/;
 
 export interface Project {
+  /** Whether the test job can run only the affected tests: `pnpm test` is Vitest and no test builds a fixture site. */
+  hasAffectedTests: boolean;
   hasPlaywright: boolean;
-  /** Whether `pnpm test` hands its arguments to Vitest, so the test job can run only the affected tests. */
-  hasVitest: boolean;
   scripts: Set<string>;
 }
 
@@ -24,10 +24,10 @@ export function readProject(path: string): Project {
   const { scripts = {} } = readManifest(join(path, "package.json"));
 
   return {
+    hasAffectedTests: isVitest(scripts["test"], path) && !hasFixtureSites(path),
     hasPlaywright: PLAYWRIGHT_CONFIGS.some((name) =>
       existsSync(join(path, name))
     ),
-    hasVitest: isVitest(scripts["test"], path),
     scripts: new Set(Object.keys(scripts)),
   };
 }
@@ -48,6 +48,16 @@ function isVitest(script: string | undefined, path: string) {
     );
 }
 
+/** A fixture site is built in its own process, so Vitest can't tell which source files its tests depend on. */
+function hasFixtureSites(path: string) {
+  return (
+    globSync("**/fixtures/**/{astro,nuxt,vite}.config.*", {
+      cwd: path,
+      exclude: (name) => name === "node_modules",
+    }).length > 0
+  );
+}
+
 function readManifest(path: string): Manifest {
   return existsSync(path)
     ? (JSON.parse(readFileSync(path, "utf8")) as Manifest)
@@ -58,9 +68,9 @@ function readManifest(path: string): Manifest {
  * Trims the CI workflow template to what a repository can run: steps that call a missing `package.json` script are
  * removed, the end-to-end job only stays with a Playwright config, the test job falls back to `pnpm test` without a
  * `test:coverage` script, and the final `ci` job only waits for the jobs that are left. Returns `undefined` when no job
- * is left, because the repository has nothing for CI to run. Without Vitest, the test job always runs the full suite, and
- * the weekly run that makes up for the affected tests is dropped. With `fullHistory`, the jobs that build check out every
- * commit instead of only the latest one.
+ * is left, because the repository has nothing for CI to run. Without affected tests, the test job always
+ * runs the full suite, and the weekly run that makes up for them is dropped. With `fullHistory`, the jobs that build
+ * check out every commit instead of only the latest one.
  */
 export function adaptCiWorkflow(
   template: string,
@@ -73,7 +83,7 @@ export function adaptCiWorkflow(
 
   if (!project.hasPlaywright) jobs.delete("e2e");
   adaptTestJob(document, project);
-  if (!project.hasVitest) removeAffectedTests(document);
+  if (!project.hasAffectedTests) removeAffectedTests(document);
 
   for (const pair of jobs.items) {
     const steps = document.getIn(["jobs", pair.key, "steps"]);
