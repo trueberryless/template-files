@@ -28,8 +28,8 @@ const ALL_SCRIPTS = [
 
 function project(scripts: string[], hasPlaywright = false): Project {
   return {
+    hasAffectedTests: scripts.includes("test"),
     hasPlaywright,
-    hasVitest: scripts.includes("test"),
     scripts: new Set(scripts),
   };
 }
@@ -116,8 +116,11 @@ describe("adaptCiWorkflow", () => {
     });
   });
 
-  test("always runs the full suite without Vitest", () => {
-    const workflow = adapt({ ...project(ALL_SCRIPTS), hasVitest: false });
+  test("always runs the full suite without affected tests", () => {
+    const workflow = adapt({
+      ...project(ALL_SCRIPTS),
+      hasAffectedTests: false,
+    });
     const steps = workflow.jobs["test"]?.steps ?? [];
 
     expect(workflow.on).not.toHaveProperty("schedule");
@@ -157,11 +160,14 @@ describe("readProject", () => {
     ["pnpm build && vitest run", false],
     ["vitest run && tsc", false],
     ["renovate-config-validator --strict", false],
-  ])("detects whether `%s` takes Vitest arguments", (script, hasVitest) => {
-    write("package.json", { scripts: { test: script } });
+  ])(
+    "detects whether `%s` takes Vitest arguments",
+    (script, hasAffectedTests) => {
+      write("package.json", { scripts: { test: script } });
 
-    expect(readProject(directory).hasVitest).toBe(hasVitest);
-  });
+      expect(readProject(directory).hasAffectedTests).toBe(hasAffectedTests);
+    }
+  );
 
   test("follows a filter to the workspace package", () => {
     write("package.json", { scripts: { test: "pnpm --filter plugin test" } });
@@ -170,13 +176,24 @@ describe("readProject", () => {
       scripts: { test: "vitest" },
     });
 
-    expect(readProject(directory).hasVitest).toBe(true);
+    expect(readProject(directory).hasAffectedTests).toBe(true);
 
     write("packages/plugin/package.json", {
       name: "plugin",
       scripts: { test: "pnpm test:unit && pnpm test:e2e" },
     });
 
-    expect(readProject(directory).hasVitest).toBe(false);
+    expect(readProject(directory).hasAffectedTests).toBe(false);
+  });
+
+  test("runs the full suite when tests build fixture sites", () => {
+    write("package.json", { scripts: { test: "vitest run" } });
+    write("packages/plugin/tests/fixtures/basics/page.json", {});
+
+    expect(readProject(directory).hasAffectedTests).toBe(true);
+
+    write("packages/plugin/tests/fixtures/basics/astro.config.ts", {});
+
+    expect(readProject(directory).hasAffectedTests).toBe(false);
   });
 });

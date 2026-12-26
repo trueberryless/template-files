@@ -2,7 +2,6 @@ import { resolve } from "node:path";
 import semver from "semver";
 
 import { type Repository, readConfig } from "./config.ts";
-import { getAuthentication, getRepositoryUrl } from "./git.ts";
 import { LOCK_FILE, parseLockFile } from "./lock.ts";
 import {
   readMirrorConfig,
@@ -27,6 +26,9 @@ import { run } from "./shell.ts";
 const ISSUE_TITLE = "Fleet report";
 const MAX_BODY_LENGTH = 65_000;
 const OLD_PULL_REQUEST_DAYS = 14;
+const STUCK_SYNC_DAYS = 2;
+const LAGGING_MIRROR_DAYS = 1;
+const SYNC_BRANCH = "update-template-files";
 const PENDING_RELEASE_DAYS = 7;
 const ROOT_PATH = resolve(import.meta.dirname, "..");
 const FAILED_CONCLUSIONS = new Set(["failure", "startup_failure", "timed_out"]);
@@ -55,9 +57,7 @@ export function formatFleetReport(report: FleetReport) {
       ])
   );
 
-  return [
-    `Checked ${repositories.length} repositories on ${date} against template-files \`${shorten(commit)}\`.${privateCount > 0 ? ` ${privateCount} private repositories are left out.` : ""}`,
-    "",
+  const sections = [
     ...formatSection(
       "Open pull requests",
       ["Repository", "Author", "Pull requests"],
@@ -95,17 +95,19 @@ export function formatFleetReport(report: FleetReport) {
       )
     ),
     ...formatSection(
-      "Outdated template files",
-      ["Repository", "Last sync", "Behind"],
-      repositories.flatMap(({ lock, name }) =>
-        !lock || lock.behind === 0 ? [] : [[name, ...formatLock(lock)]]
+      "Repositories that were never synced",
+      ["Repository"],
+      repositories.flatMap(({ isSynced, name }) =>
+        isSynced === false ? [[name]] : []
       )
     ),
     ...formatSection(
       "Tangled mirrors that lag behind",
       ["Repository", "GitHub", "Tangled"],
       repositories.flatMap(({ name, tangled }) =>
-        !tangled || tangled.github === tangled.tangled
+        !tangled ||
+        tangled.github === tangled.tangled ||
+        tangled.age < LAGGING_MIRROR_DAYS
           ? []
           : [
               [
@@ -137,6 +139,12 @@ export function formatFleetReport(report: FleetReport) {
         errors.map(({ check, message }) => [name, check, escapeCell(message)])
       )
     ),
+  ];
+
+  return [
+    `Checked ${repositories.length} repositories on ${date} against template-files \`${shorten(commit)}\`.${privateCount > 0 ? ` ${privateCount} private repositories are left out.` : ""}`,
+    "",
+    ...(sections.length === 0 ? ["Nothing needs your attention."] : sections),
   ]
     .join("\n")
     .trimEnd();
@@ -172,7 +180,7 @@ export function selectFailingWorkflows(runs: WorkflowRun[], now: Date) {
 
 export function inspectRepository(
   repository: FleetRepository,
-  { entry, isMirrored, now, token }: InspectOptions
+  { entry, isMirrored, now }: InspectOptions
 ): RepositoryReport {
   const { defaultBranch, name } = repository;
   const errors: RepositoryReport["errors"] = [];
@@ -190,7 +198,7 @@ export function inspectRepository(
     errors,
     failingWorkflows:
       check("CI", () => fetchFailingWorkflows(name, defaultBranch, now)) ?? [],
-    lock: entry && check("Template files", () => readLock(name)),
+    isSynced: entry && check("Template files", () => hasLockFile(name)),
     name,
     npm: entry && check("npm", () => comparePackage(entry)),
     pullRequests:
@@ -198,7 +206,7 @@ export function inspectRepository(
     staleBranches:
       check("Branches", () => fetchStaleBranches(repository, now)) ?? [],
     tangled: isMirrored
-      ? check("Tangled", () => compareTangled(name, defaultBranch, token))
+      ? check("Tangled", () => compareTangled(name, defaultBranch, now))
       : undefined,
   };
 }
@@ -248,7 +256,11 @@ export function upsertIssue(
 }
 
 function formatAuthors({ name, pullRequests }: RepositoryReport) {
-  const authors = Map.groupBy(pullRequests, ({ author }) => author);
+  const [owner] = name.split("/");
+  const authors = Map.groupBy(
+    pullRequests.filter((pullRequest) => needsAttention(pullRequest, owner)),
+    ({ author }) => author
+  );
 
   return [...authors]
     .toSorted(([a], [b]) => a.localeCompare(b))
@@ -265,32 +277,35 @@ function formatAuthors({ name, pullRequests }: RepositoryReport) {
     ]);
 }
 
-function formatPullRequest({ number, url }: OpenPullRequest) {
-  return `[#${number}](${url})`;
+/** Bots merge most of their pull requests themselves, and releases have their own section. */
+function needsAttention(
+  { age, author, branch }: OpenPullRequest,
+  owner: string | undefined
+) {
+  if (branch.startsWith("changeset-release/")) return false;
+  if (branch === SYNC_BRANCH) return age >= STUCK_SYNC_DAYS;
+
+  return (
+    age > OLD_PULL_REQUEST_DAYS ||
+    (author !== owner && !author.startsWith("app/"))
+  );
 }
 
-function formatLock({ behind, commit }: LockState) {
-  if (!commit) return ["never", ""];
-
-  return [
-    `\`${shorten(commit)}\``,
-    behind === undefined ? "unknown commit" : `${behind} template commit(s)`,
-  ];
+function formatPullRequest({ number, url }: OpenPullRequest) {
+  return `[#${number}](${url})`;
 }
 
 function formatSection(title: string, headers: string[], rows: string[][]) {
   const formatRow = (cells: string[]) => `| ${cells.join(" | ")} |`;
 
+  if (rows.length === 0) return [];
+
   return [
     `### ${title}`,
     "",
-    ...(rows.length === 0
-      ? ["None."]
-      : [
-          formatRow(headers),
-          formatRow(headers.map(() => "---")),
-          ...rows.map(formatRow),
-        ]),
+    formatRow(headers),
+    formatRow(headers.map(() => "---")),
+    ...rows.map(formatRow),
     "",
   ];
 }
@@ -383,41 +398,24 @@ function fetchStaleBranches(repository: FleetRepository, now: Date) {
     }));
 }
 
-function readLock(repository: string): LockState {
+function hasLockFile(repository: string) {
   const text = fetchFile(repository, LOCK_FILE);
-  const commit = text && parseLockFile(text)?.commit;
 
-  return commit
-    ? { behind: countTemplateCommits(commit), commit }
-    : { behind: undefined, commit: undefined };
+  return Boolean(text && parseLockFile(text)?.commit);
 }
 
-function countTemplateCommits(commit: string) {
-  try {
-    return Number(
-      run(
-        "git",
-        ["rev-list", "--count", `${commit}..HEAD`, "--", "templates"],
-        ROOT_PATH
-      )
-    );
-  } catch {
-    return undefined;
-  }
-}
-
-function compareTangled(repository: string, branch: string, token: string) {
+function compareTangled(repository: string, branch: string, now: Date) {
   const { commit, exists } = readTangledBranch(repository, branch);
   if (!exists) return undefined;
 
-  const github = run(
-    "git",
-    ["ls-remote", getRepositoryUrl(repository), `refs/heads/${branch}`],
-    undefined,
-    getAuthentication(token)
-  ).split("\t")[0] as string;
+  const [github, date] = run("gh", [
+    "api",
+    `repos/${repository}/commits/${encodeURIComponent(branch)}`,
+    "--jq",
+    '.sha + " " + .commit.committer.date',
+  ]).split(" ") as [string, string];
 
-  return { github, tangled: commit };
+  return { age: getAgeInDays(date, now), github, tangled: commit };
 }
 
 function comparePackage(entry: Repository) {
@@ -494,7 +492,6 @@ function listArchivedRepositories(owner: string) {
 
 function createFleetReport(now: Date): FleetReport {
   const owner = getOwner();
-  const token = process.env["GH_TOKEN"] ?? "";
   const config = readConfig(resolve(ROOT_PATH, "repositories.json"));
   const fleet = listRepositories(owner);
   // The issue is public.
@@ -518,7 +515,6 @@ function createFleetReport(now: Date): FleetReport {
         entry: config.find(({ name }) => name === repository.name),
         isMirrored: mirrored.has(repository.name),
         now,
-        token,
       })
     ),
   };
@@ -551,14 +547,17 @@ export interface FleetReport {
 export interface RepositoryReport {
   errors: { check: string; message: string }[];
   failingWorkflows: { age: number; name: string; url: string }[];
-  lock: LockState | undefined;
+  /** Undefined when the repository isn't in `repositories.json`. */
+  isSynced: boolean | undefined;
   name: string;
   npm:
     | { latest: string | undefined; name: string; version: string }
     | undefined;
   pullRequests: OpenPullRequest[];
   staleBranches: { age: number; name: string }[];
-  tangled: { github: string; tangled: string | undefined } | undefined;
+  tangled:
+    | { age: number; github: string; tangled: string | undefined }
+    | undefined;
 }
 
 export interface WorkflowRun {
@@ -574,18 +573,12 @@ interface InspectOptions {
   entry: Repository | undefined;
   isMirrored: boolean;
   now: Date;
-  token: string;
 }
 
 interface Issue {
   author: { is_bot: boolean; login: string };
   number: number;
   title: string;
-}
-
-interface LockState {
-  behind: number | undefined;
-  commit: string | undefined;
 }
 
 interface OpenPullRequest {
