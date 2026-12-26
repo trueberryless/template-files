@@ -27,7 +27,7 @@ function repository(
   return {
     errors: [],
     failingWorkflows: [],
-    lock: undefined,
+    isSynced: undefined,
     name,
     npm: undefined,
     pullRequests: [],
@@ -75,25 +75,30 @@ const REPORT: FleetReport = {
       failingWorkflows: [
         { age: 2, name: "CI", url: "https://example.com/run" },
       ],
-      lock: { behind: 3, commit: "1111111aaaa" },
+      isSynced: true,
       npm: { latest: "1.0.0", name: "b", version: "1.1.0" },
       pullRequests: [
         pullRequest(9, "app/renovate", 14),
         pullRequest(4, "app/renovate", 15),
         pullRequest(7, "app/bot", 8, "changeset-release/main"),
+        pullRequest(2, "app/bot", 1, "update-template-files"),
+        pullRequest(3, "app/bot", 2, "update-template-files"),
+        pullRequest(5, "owner", 14),
+        pullRequest(6, "owner", 15),
+        pullRequest(8, "contributor", 0),
       ],
       staleBranches: [{ age: 120, name: "wip" }],
-      tangled: { github: "2222222bbbb", tangled: "3333333cccc" },
+      tangled: { age: 1, github: "2222222bbbb", tangled: "3333333cccc" },
     }),
     repository("owner/a", {
-      lock: { behind: undefined, commit: undefined },
+      isSynced: false,
       pullRequests: [pullRequest(1, "app/bot", 7, "changeset-release/main")],
-      tangled: { github: "2222222bbbb", tangled: undefined },
+      tangled: { age: 4, github: "2222222bbbb", tangled: undefined },
     }),
     repository("owner/c", {
-      lock: { behind: 0, commit: "abcdef1234" },
+      isSynced: true,
       npm: { latest: "1.0.0", name: "c", version: "1.0.0" },
-      tangled: { github: "2222222bbbb", tangled: "2222222bbbb" },
+      tangled: { age: 0, github: "2222222bbbb", tangled: "3333333cccc" },
     }),
   ],
 };
@@ -111,9 +116,10 @@ describe("formatFleetReport", () => {
 
       | Repository | Author | Pull requests |
       | --- | --- | --- |
-      | owner/a | app/bot | [#1](https://github.com/owner/b/pull/1) 7d |
-      | owner/b | app/bot | [#7](https://github.com/owner/b/pull/7) 8d |
-      | owner/b | app/renovate | [#4](https://github.com/owner/b/pull/4) 15d ⚠️, [#9](https://github.com/owner/b/pull/9) 14d |
+      | owner/b | app/bot | [#3](https://github.com/owner/b/pull/3) 2d |
+      | owner/b | app/renovate | [#4](https://github.com/owner/b/pull/4) 15d ⚠️ |
+      | owner/b | contributor | [#8](https://github.com/owner/b/pull/8) 0d |
+      | owner/b | owner | [#6](https://github.com/owner/b/pull/6) 15d ⚠️ |
 
       ### Failing CI on the default branch
 
@@ -133,12 +139,11 @@ describe("formatFleetReport", () => {
       | --- | --- | --- |
       | owner/b | \`wip\` | 120d |
 
-      ### Outdated template files
+      ### Repositories that were never synced
 
-      | Repository | Last sync | Behind |
-      | --- | --- | --- |
-      | owner/a | never |  |
-      | owner/b | \`1111111\` | 3 template commit(s) |
+      | Repository |
+      | --- |
+      | owner/a |
 
       ### Tangled mirrors that lag behind
 
@@ -181,7 +186,7 @@ describe("formatFleetReport", () => {
     expect(formatFleetReport(reversed)).toBe(formatFleetReport(REPORT));
   });
 
-  test("says so when a section is empty", () => {
+  test("leaves out empty sections", () => {
     const report = formatFleetReport({
       ...REPORT,
       archived: [],
@@ -189,8 +194,9 @@ describe("formatFleetReport", () => {
       repositories: [repository("owner/a")],
     });
 
-    expect(report.match(/^None\.$/gm)).toHaveLength(9);
-    expect(report).not.toContain("private");
+    expect(report).toBe(
+      "Checked 1 repositories on 2026-12-21 against template-files `abcdef1`.\n\nNothing needs your attention."
+    );
   });
 });
 
@@ -282,8 +288,8 @@ describe("inspectRepository", () => {
       }
       if (call.startsWith("npm view"))
         return JSON.stringify({ latest: "1.0.0" });
-      if (call.startsWith("git rev-list")) return "2";
-      if (call.startsWith("git ls-remote")) return "aaa\trefs/heads/main";
+      if (call.startsWith("gh api repos/owner/a/commits/main"))
+        return "aaa 2026-12-19T07:00:00Z";
 
       throw new Error(`Unexpected command: ${call}`);
     });
@@ -302,14 +308,13 @@ describe("inspectRepository", () => {
         entry,
         isMirrored: true,
         now: NOW,
-        token: "token",
       })
     ).toEqual({
       errors: [],
       failingWorkflows: [
         { age: 2, name: "CI", url: "https://example.com/run" },
       ],
-      lock: { behind: 2, commit: "1111111aaaa" },
+      isSynced: true,
       name: "owner/a",
       npm: { latest: "1.0.0", name: "a", version: "1.1.0" },
       pullRequests: [
@@ -322,7 +327,7 @@ describe("inspectRepository", () => {
         },
       ],
       staleBranches: [{ age: 354, name: "wip" }],
-      tangled: { github: "aaa", tangled: "bbb" },
+      tangled: { age: 2, github: "aaa", tangled: "bbb" },
     });
   });
 
@@ -333,7 +338,6 @@ describe("inspectRepository", () => {
       entry,
       isMirrored: false,
       now: NOW,
-      token: "token",
     });
 
     expect(errors).toEqual([]);
@@ -353,7 +357,6 @@ describe("inspectRepository", () => {
       entry,
       isMirrored: false,
       now: NOW,
-      token: "token",
     });
 
     expect(errors).toEqual([]);
@@ -372,7 +375,6 @@ describe("inspectRepository", () => {
       entry: undefined,
       isMirrored: false,
       now: NOW,
-      token: "token",
     });
 
     expect(errors.map(({ check, message }) => `${check}: ${message}`)).toEqual([
