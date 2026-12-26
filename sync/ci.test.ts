@@ -1,9 +1,16 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { describe, expect, test } from "vitest";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { parse } from "yaml";
 
-import { type Project, adaptCiWorkflow } from "./ci.ts";
+import { type Project, adaptCiWorkflow, readProject } from "./ci.ts";
 
 const TEMPLATE = readFileSync(
   resolve(import.meta.dirname, "../templates/.github/workflows/ci.yaml"),
@@ -20,16 +27,23 @@ const ALL_SCRIPTS = [
 ];
 
 function project(scripts: string[], hasPlaywright = false): Project {
-  return { hasPlaywright, scripts: new Set(scripts) };
+  return {
+    hasPlaywright,
+    hasVitest: scripts.includes("test"),
+    scripts: new Set(scripts),
+  };
 }
 
 function adapt(input: Project, fullHistory = false) {
   return parse(adaptCiWorkflow(TEMPLATE, input, fullHistory) ?? "") as {
+    on: Record<string, unknown>;
     jobs: Record<
       string,
       {
         needs?: string[];
         steps?: {
+          id?: string;
+          if?: string;
           name?: string;
           run?: string;
           with?: Record<string, unknown>;
@@ -74,6 +88,7 @@ describe("adaptCiWorkflow", () => {
 
     expect(runs(workflow, "test")).toEqual([
       "pnpm install --frozen-lockfile",
+      expect.stringContaining('pnpm test --changed "$base"'),
       "pnpm test",
     ]);
     expect(
@@ -95,10 +110,73 @@ describe("adaptCiWorkflow", () => {
       "fetch-depth": 0,
       "persist-credentials": false,
     });
-    expect(getCheckout("test")).toEqual({ "persist-credentials": false });
+    expect(getCheckout("test")).toEqual({
+      "fetch-depth": 0,
+      "persist-credentials": false,
+    });
+  });
+
+  test("always runs the full suite without Vitest", () => {
+    const workflow = adapt({ ...project(ALL_SCRIPTS), hasVitest: false });
+    const steps = workflow.jobs["test"]?.steps ?? [];
+
+    expect(workflow.on).not.toHaveProperty("schedule");
+    expect(steps[0]?.with).toEqual({ "persist-credentials": false });
+    expect(steps.map(({ id }) => id)).not.toContain("affected");
+    expect(
+      steps.find(({ run }) => run === "pnpm test:coverage")
+    ).not.toHaveProperty("if");
+    expect(steps.at(-1)?.if).toBe("${{ !cancelled() }}");
   });
 
   test("returns no workflow for a repository without scripts", () => {
     expect(adaptCiWorkflow(TEMPLATE, project([]))).toBeUndefined();
+  });
+});
+
+describe("readProject", () => {
+  let directory: string;
+
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), "project-"));
+  });
+
+  afterEach(() => {
+    rmSync(directory, { force: true, recursive: true });
+  });
+
+  function write(file: string, content: unknown) {
+    const path = join(directory, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify(content));
+  }
+
+  test.each([
+    ["vitest", true],
+    ["vitest run", true],
+    ["pnpm build && vitest run", false],
+    ["vitest run && tsc", false],
+    ["renovate-config-validator --strict", false],
+  ])("detects whether `%s` takes Vitest arguments", (script, hasVitest) => {
+    write("package.json", { scripts: { test: script } });
+
+    expect(readProject(directory).hasVitest).toBe(hasVitest);
+  });
+
+  test("follows a filter to the workspace package", () => {
+    write("package.json", { scripts: { test: "pnpm --filter plugin test" } });
+    write("packages/plugin/package.json", {
+      name: "plugin",
+      scripts: { test: "vitest" },
+    });
+
+    expect(readProject(directory).hasVitest).toBe(true);
+
+    write("packages/plugin/package.json", {
+      name: "plugin",
+      scripts: { test: "pnpm test:unit && pnpm test:e2e" },
+    });
+
+    expect(readProject(directory).hasVitest).toBe(false);
   });
 });
