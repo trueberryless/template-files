@@ -1,8 +1,6 @@
 name: autofix.ci
 on:
   pull_request:
-  push:
-    branches: [<%= branchName %>]
 permissions:
   contents: read
 
