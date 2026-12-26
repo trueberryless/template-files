@@ -8,6 +8,7 @@ import {
   readTangledBranch,
   selectMirrorRepositories,
 } from "./mirror.ts";
+import { getRepositoryProps } from "./props.ts";
 import {
   STALE_BRANCH_DAYS,
   fetchBranches,
@@ -74,6 +75,15 @@ export function formatFleetReport(report: FleetReport) {
             `[${escapeCell(workflow.name)}](${workflow.url})`,
             `${workflow.age}d ago`,
           ])
+      )
+    ),
+    ...formatSection(
+      "Websites that don't load",
+      ["Repository", "Website", "Status"],
+      repositories.flatMap(({ name, website }) =>
+        website && isBroken(website.status)
+          ? [[name, website.url, website.status]]
+          : []
       )
     ),
     ...formatSection(
@@ -208,6 +218,7 @@ export function inspectRepository(
     tangled: isMirrored
       ? check("Tangled", () => compareTangled(name, defaultBranch, now))
       : undefined,
+    website: entry && checkWebsite(getRepositoryProps(entry).homepage!),
   };
 }
 
@@ -398,6 +409,33 @@ function fetchStaleBranches(repository: FleetRepository, now: Date) {
     }));
 }
 
+function checkWebsite(url: string) {
+  try {
+    const status = run("curl", [
+      "--silent",
+      "--location",
+      "--max-time",
+      "20",
+      "--retry",
+      "2",
+      "--output",
+      "/dev/null",
+      "--write-out",
+      "%{http_code}",
+      url,
+    ]);
+
+    return { status, url };
+  } catch {
+    return { status: "unreachable", url };
+  }
+}
+
+/** Some hosts answer automated requests with 403 or 429 although the website works. */
+function isBroken(status: string) {
+  return !/^(?:2\d\d|403|429)$/.test(status);
+}
+
 function hasLockFile(repository: string) {
   const text = fetchFile(repository, LOCK_FILE);
 
@@ -558,6 +596,7 @@ export interface RepositoryReport {
   tangled:
     | { age: number; github: string; tangled: string | undefined }
     | undefined;
+  website: { status: string; url: string } | undefined;
 }
 
 export interface WorkflowRun {

@@ -33,6 +33,7 @@ function repository(
     pullRequests: [],
     staleBranches: [],
     tangled: undefined,
+    website: undefined,
     ...overrides,
   };
 }
@@ -89,16 +90,19 @@ const REPORT: FleetReport = {
       ],
       staleBranches: [{ age: 120, name: "wip" }],
       tangled: { age: 1, github: "2222222bbbb", tangled: "3333333cccc" },
+      website: { status: "404", url: "https://b.example.com/" },
     }),
     repository("owner/a", {
       isSynced: false,
       pullRequests: [pullRequest(1, "app/bot", 7, "changeset-release/main")],
       tangled: { age: 4, github: "2222222bbbb", tangled: undefined },
+      website: { status: "403", url: "https://a.example.com/" },
     }),
     repository("owner/c", {
       isSynced: true,
       npm: { latest: "1.0.0", name: "c", version: "1.0.0" },
       tangled: { age: 0, github: "2222222bbbb", tangled: "3333333cccc" },
+      website: { status: "200", url: "https://c.example.com/" },
     }),
   ],
 };
@@ -126,6 +130,12 @@ describe("formatFleetReport", () => {
       | Repository | Workflow | Failed |
       | --- | --- | --- |
       | owner/b | [CI](https://example.com/run) | 2d ago |
+
+      ### Websites that don't load
+
+      | Repository | Website | Status |
+      | --- | --- | --- |
+      | owner/b | https://b.example.com/ | 404 |
 
       ### Release pull requests pending for more than 7 days
 
@@ -290,6 +300,7 @@ describe("inspectRepository", () => {
         return JSON.stringify({ latest: "1.0.0" });
       if (call.startsWith("gh api repos/owner/a/commits/main"))
         return "aaa 2026-12-19T07:00:00Z";
+      if (call.startsWith("curl")) return "200";
 
       throw new Error(`Unexpected command: ${call}`);
     });
@@ -328,6 +339,7 @@ describe("inspectRepository", () => {
       ],
       staleBranches: [{ age: 354, name: "wip" }],
       tangled: { age: 2, github: "aaa", tangled: "bbb" },
+      website: { status: "200", url: "https://a.netlify.app/" },
     });
   });
 
@@ -342,6 +354,28 @@ describe("inspectRepository", () => {
 
     expect(errors).toEqual([]);
     expect(failingWorkflows).toEqual([]);
+  });
+
+  test("reports a website that can't be reached", () => {
+    mockCommands();
+    const runCommand = vi.mocked(run).getMockImplementation()!;
+    vi.mocked(run).mockImplementation((command, args) => {
+      if (command === "curl") throw new Error("Could not resolve host");
+
+      return runCommand(command, args);
+    });
+
+    const { errors, website } = inspectRepository(fleetRepository, {
+      entry,
+      isMirrored: false,
+      now: NOW,
+    });
+
+    expect(errors).toEqual([]);
+    expect(website).toEqual({
+      status: "unreachable",
+      url: "https://a.netlify.app/",
+    });
   });
 
   test("does not look up private packages on npm", () => {
