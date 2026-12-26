@@ -1,5 +1,19 @@
 # template-files
 
+## 0.24.0
+
+### Minor Changes
+
+- [#423](https://github.com/trueberryless/template-files/pull/423) [`d762d0a`](https://github.com/trueberryless/template-files/commit/d762d0ab76dd4a114ea08ee3ad3bf03cb3e492df) Thanks [@trueberryless](https://github.com/trueberryless)! - Adds time limits to every job in the synced workflows, so a job that hangs fails after 30 minutes in CI and after 15 minutes everywhere else instead of after 6 hours.
+
+- [#423](https://github.com/trueberryless/template-files/pull/423) [`d762d0a`](https://github.com/trueberryless/template-files/commit/d762d0ab76dd4a114ea08ee3ad3bf03cb3e492df) Thanks [@trueberryless](https://github.com/trueberryless)! - Updates the fleet report to list only what needs attention. It leaves out empty sections, recent pull requests of yours and of bots, mirrors that lag behind for less than a day, and repositories that only miss template changes that do not affect them.
+
+### Patch Changes
+
+- [#423](https://github.com/trueberryless/template-files/pull/423) [`d762d0a`](https://github.com/trueberryless/template-files/commit/d762d0ab76dd4a114ea08ee3ad3bf03cb3e492df) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes pull requests skipping tests that build a fixture site. Repositories with such tests always run the full suite again.
+
+- [#423](https://github.com/trueberryless/template-files/pull/423) [`d762d0a`](https://github.com/trueberryless/template-files/commit/d762d0ab76dd4a114ea08ee3ad3bf03cb3e492df) Thanks [@trueberryless](https://github.com/trueberryless)! - Updates pnpm to 12.30.1 in every repository, which fixes a critical vulnerability in how pnpm 12 installs packages.
+
 ## 0.23.0
 
 ### Minor Changes
