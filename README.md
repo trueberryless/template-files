@@ -42,7 +42,8 @@ Files are synced in one of these ways:
 - **prune-yaml-list**: version-pinned entries (`name@1.2.3`) are removed from `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`, name patterns stay.
 - **remove-prettier**: the Prettier packages are removed from `package.json` and its scripts run oxfmt instead.
 - **move-ignore-patterns**: patterns a repository added to `.prettierignore` are added to `.oxfmtrc.json`.
-- **delete**: obsolete files are removed, including `.github/FUNDING.yml` and `.github/FUNDING.yaml`, which the account-level `.github` repository provides.
+- **replace-tsx**: `package.json` scripts that run a file with tsx or ts-node run it with `node`, and the runner is removed. It stays when a file has local imports or uses syntax that type stripping doesn't support, like enums, namespaces and decorators.
+- **delete**: obsolete files are removed, including `.nvmrc`, which `.node-version` replaces, and `.github/FUNDING.yml` and `.github/FUNDING.yaml`, which the account-level `.github` repository provides.
 
 The template side of every file is run through the repository's own Prettier, oxfmt or Vite+ before it is merged and hashed, so formatting it doesn't undo the next sync.
 

@@ -18,6 +18,7 @@ export type Operation =
   | { type: "move-ignore-patterns"; source: string; target: string }
   | { type: "prune-yaml-list"; target: string; key: string }
   | { type: "remove-prettier"; target: string }
+  | { type: "replace-tsx"; target: string }
   | { type: "delete"; target: string };
 
 export interface SyncSummary {

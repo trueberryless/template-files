@@ -74,6 +74,8 @@ function getCommonOperations(
     remove(".github/FUNDING.yml"),
     remove(".github/renovate.json5"),
     remove(".github/workflows/tangle.yaml"),
+    remove(".nvmrc"),
+    { target: PACKAGE_JSON, type: "replace-tsx" },
   ];
 }
 

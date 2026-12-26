@@ -23,6 +23,7 @@ import { getExtraIgnorePatterns, removePrettier } from "./prettier.ts";
 import { renderTemplate } from "./props.ts";
 import { type FileKind, mergeValues } from "./three-way-values.ts";
 import { type MergeResult, mergeSyncedFile } from "./three-way.ts";
+import { replaceTsx } from "./tsx.ts";
 import type { Operation, Props } from "./types.ts";
 import { keepHigherVersions } from "./versions.ts";
 
@@ -73,6 +74,15 @@ export function applyOperation(
       const content = readFileSync(target, "utf8");
       const removed = removePrettier(content);
       if (removed !== content) writeFileSync(target, removed);
+    }
+    return {};
+  }
+
+  if (operation.type === "replace-tsx") {
+    if (existsSync(target)) {
+      const content = readFileSync(target, "utf8");
+      const replaced = replaceTsx(content, targetPath);
+      if (replaced !== content) writeFileSync(target, replaced);
     }
     return {};
   }
@@ -224,6 +234,7 @@ function getContent(
     | "move-ignore-patterns"
     | "prune-yaml-list"
     | "remove-prettier"
+    | "replace-tsx"
   >,
   existing: string | undefined,
   template: string
