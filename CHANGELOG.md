@@ -1,5 +1,27 @@
 # template-files
 
+## 0.25.0
+
+### Minor Changes
+
+- [#429](https://github.com/trueberryless/template-files/pull/429) [`68763b1`](https://github.com/trueberryless/template-files/commit/68763b15c5307084278369836fca60ff608b8dc1) Thanks [@trueberryless](https://github.com/trueberryless)! - Merges every sync pull request as soon as its checks pass instead of 20 minutes after a sync.
+
+- [#428](https://github.com/trueberryless/template-files/pull/428) [`77690d0`](https://github.com/trueberryless/template-files/commit/77690d0669cbf58540aaf9476c7b8e133e5a1008) Thanks [@trueberryless](https://github.com/trueberryless)! - Starts the CI workflow for release pull requests of plugins automatically, so it no longer has to be approved by hand.
+
+- [#430](https://github.com/trueberryless/template-files/pull/430) [`27b9ef7`](https://github.com/trueberryless/template-files/commit/27b9ef759df4561df30744bb20c5b3bcd03ed576) Thanks [@trueberryless](https://github.com/trueberryless)! - Skips workflow runs that have nothing to do. CI ignores changes to files it does not use, `autofix.ci` only runs on pull requests, and pull requests from bots get no labels from the labeler and no welcome message.
+
+- [#425](https://github.com/trueberryless/template-files/pull/425) [`2d5be40`](https://github.com/trueberryless/template-files/commit/2d5be40b1d6acb75332a30a3e8b68778f5b5279b) Thanks [@trueberryless](https://github.com/trueberryless)! - Adds `webring.space` and `terraform-variables-resolution` to the synced repositories.
+
+- [#428](https://github.com/trueberryless/template-files/pull/428) [`77690d0`](https://github.com/trueberryless/template-files/commit/77690d0669cbf58540aaf9476c7b8e133e5a1008) Thanks [@trueberryless](https://github.com/trueberryless)! - Adds a section to the fleet report that lists websites that do not load.
+
+### Patch Changes
+
+- [#428](https://github.com/trueberryless/template-files/pull/428) [`77690d0`](https://github.com/trueberryless/template-files/commit/77690d0669cbf58540aaf9476c7b8e133e5a1008) Thanks [@trueberryless](https://github.com/trueberryless)! - Updates the formatting workflow to optimize only the PNGs a change adds or modifies, and to install pngquant only when there are any.
+
+- [#428](https://github.com/trueberryless/template-files/pull/428) [`77690d0`](https://github.com/trueberryless/template-files/commit/77690d0669cbf58540aaf9476c7b8e133e5a1008) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes the homepages of `ai-disclosure` and `time-tracker`, which pointed to addresses that do not exist.
+
+- [#428](https://github.com/trueberryless/template-files/pull/428) [`77690d0`](https://github.com/trueberryless/template-files/commit/77690d0669cbf58540aaf9476c7b8e133e5a1008) Thanks [@trueberryless](https://github.com/trueberryless)! - Removes the installation of Playwright system packages from the CI workflow. GitHub runners already include them, and the download could hang for minutes.
+
 ## 0.24.0
 
 ### Minor Changes
