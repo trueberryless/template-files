@@ -31,37 +31,6 @@ function git(args: string[], cwd: string) {
   return run("git", args, cwd, SEED_IDENTITY);
 }
 
-beforeEach(() => {
-  for (const name of [
-    "GIT_AUTHOR_EMAIL",
-    "GIT_AUTHOR_NAME",
-    "GIT_COMMITTER_EMAIL",
-    "GIT_COMMITTER_NAME",
-  ]) {
-    vi.stubEnv(name, undefined);
-  }
-
-  workspace = mkdtempSync(join(tmpdir(), "git-test-"));
-  remote = join(workspace, "remote.git");
-  checkout = join(workspace, "checkout");
-
-  const seed = join(workspace, "seed");
-
-  git(["init", "--bare", "--initial-branch", "main", remote], workspace);
-  git(["init", "--initial-branch", "main", seed], workspace);
-  writeFileSync(join(seed, "README.md"), "# Seed\n");
-  writeFileSync(join(seed, "package.json"), "{}\n");
-  git(["add", "--all"], seed);
-  git(["commit", "--message", "seed"], seed);
-  git(["remote", "add", "origin", remote], seed);
-  git(["push", "origin", "main"], seed);
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-  rmSync(workspace, { force: true, recursive: true });
-});
-
 describe("getRepositoryUrl", () => {
   test("points at the GitHub repository", () => {
     expect(getRepositoryUrl("owner/name")).toBe(
@@ -106,6 +75,37 @@ describe("BOT_IDENTITY", () => {
 });
 
 describe("sync git flow", () => {
+  beforeEach(() => {
+    for (const name of [
+      "GIT_AUTHOR_EMAIL",
+      "GIT_AUTHOR_NAME",
+      "GIT_COMMITTER_EMAIL",
+      "GIT_COMMITTER_NAME",
+    ]) {
+      vi.stubEnv(name, undefined);
+    }
+
+    workspace = mkdtempSync(join(tmpdir(), "git-test-"));
+    remote = join(workspace, "remote.git");
+    checkout = join(workspace, "checkout");
+
+    const seed = join(workspace, "seed");
+
+    git(["init", "--bare", "--initial-branch", "main", remote], workspace);
+    git(["init", "--initial-branch", "main", seed], workspace);
+    writeFileSync(join(seed, "README.md"), "# Seed\n");
+    writeFileSync(join(seed, "package.json"), "{}\n");
+    git(["add", "--all"], seed);
+    git(["commit", "--message", "seed"], seed);
+    git(["remote", "add", "origin", remote], seed);
+    git(["push", "origin", "main"], seed);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(workspace, { force: true, recursive: true });
+  });
+
   test("commits as the bot even when the environment names a person", () => {
     vi.stubEnv("GIT_AUTHOR_NAME", "A Person");
     vi.stubEnv("GIT_AUTHOR_EMAIL", "person@example.com");
