@@ -64,7 +64,7 @@
       "name": "trueberryless/time-tracker",
       "preset": "site",
       "skip": [".oxfmtrc.json", ".github/workflows/ci.yaml"],
-      "homepage": "https://time-tracker.felixs.dev"
+      "homepage": "https://time-tracker.space/"
     },
     {
       "name": "trueberryless/releases",
@@ -85,7 +85,7 @@
       "name": "trueberryless/ai-disclosure",
       "preset": "site",
       "ci": true,
-      "homepage": "https://ai-disclosure.netlify.app/"
+      "homepage": "https://ai-disclosure.trueberryless.org/"
     },
     {
       "name": "trueberryless/felixs.dev",
