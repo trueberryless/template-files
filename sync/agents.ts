@@ -44,7 +44,10 @@ export function replaceAgentsBlock(
     return `${content.slice(0, start)}${managed ?? ""}${content.slice(end + END.length)}`;
   }
 
-  if (!managed) return existing;
+  // Appending to a file with only one of the markers would let the next sync replace everything in between.
+  if (!managed || content.includes(START) || content.includes(END)) {
+    return existing;
+  }
   if (!content) return `${managed}\n`;
 
   const separator = content.endsWith("\n") ? "\n" : "\n\n";

@@ -70,6 +70,13 @@ describe("replaceAgentsBlock", () => {
     );
   });
 
+  test.each([`${START}\nmine\n`, `mine\n${END}\n`, `${END}\nmine\n${START}\n`])(
+    "leaves a file with unmatched markers alone",
+    (existing) => {
+      expect(replaceAgentsBlock(existing, "a")).toBe(existing);
+    }
+  );
+
   test("leaves a repository without checks alone", () => {
     expect(replaceAgentsBlock(undefined, undefined)).toBeUndefined();
     expect(replaceAgentsBlock("# Rules\n", undefined)).toBe("# Rules\n");
