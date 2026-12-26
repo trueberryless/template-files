@@ -63,7 +63,7 @@ Every repository gets [`.node-version`](./templates/.node-version), the single p
 | [Update Template Files Across Repos](./.github/workflows/sync.yaml) | a change to `.changeset/`, `templates/`, `sync/`, `repositories.json` or `package.json` on `main`, or by hand | Opens or updates the release pull request. When that is merged, or when started by hand, it also syncs every repository, writes a report and publishes a GitHub release for a new version. A merged release only syncs while the repository variable `SYNC_ENABLED` is `true` |
 | [Weekly changeset](./.github/workflows/weekly-changeset.yaml) | every Monday, or by hand | Commits a patch changeset to `main` when files changed since the last release and no changeset is pending |
 | [Sync one repository](./.github/workflows/sync-repository.yaml)    | by hand, with the repository (`owner/name`)               | Syncs a single repository again, for example after a merge conflict. The pull request is recreated from the current default branch                                    |
-| [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | every day, 20 minutes after a sync, or by hand, optionally as a dry run and with a merge method | Squash-merges every open sync pull request that is mergeable and has no failing or running checks, and lists why the others were skipped                                       |
+| [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | every day, after a sync, or by hand, optionally as a dry run and with a merge method | Squash-merges every open sync pull request that is mergeable and whose checks all passed, and lists why the others were skipped. After a sync, it merges each one as soon as its checks pass and stops waiting after half an hour                                       |
 | [Sync labels](./.github/workflows/sync-labels.yaml) | a change to `labels.json` on `main`, every Monday, or by hand | Applies `labels.json` to every repository of the owner that is neither archived nor a fork. See [Labels](#labels) |
 | [Sync settings](./.github/workflows/sync-settings.yaml) | every Monday, or by hand, optionally as a dry run | Turns on "Automatically delete head branches" in every repository of the owner that is neither archived nor a fork |
 | [Mirror to Tangled](./.github/workflows/mirror.yaml) | every hour, or by hand | Pushes the default branch and the tags of every public repository that exists on Tangled. See [Tangled mirror](#tangled-mirror) |
@@ -91,7 +91,7 @@ pnpm check     # typecheck the sync scripts
 pnpm test      # unit tests
 pnpm sync      # sync one repository, needs GH_TOKEN and REPOSITORY (owner/name)
 pnpm labels    # sync the labels of every repository, needs GH_TOKEN or a gh login; OWNER, REPOSITORY and DRY_RUN=true are optional
-pnpm run merge # merge the open sync pull requests, needs GH_TOKEN; OWNER, DRY_RUN=true and MERGE_METHOD are optional
+pnpm run merge # merge the open sync pull requests, needs GH_TOKEN; OWNER, DRY_RUN=true, MERGE_METHOD and WAIT_MINUTES are optional
 ```
 
 ## License

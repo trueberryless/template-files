@@ -15,16 +15,30 @@ import { run } from "./shell.ts";
 
 const MERGEABILITY_ATTEMPTS = 3;
 const MERGEABILITY_DELAY_MS = 3000;
+const RETRY_DELAY_MS = 60_000;
 
 const owner = process.env["OWNER"];
 const dryRun = process.env["DRY_RUN"] === "true";
 const method = parseMergeMethod(process.env["MERGE_METHOD"] ?? "squash");
 
+const deadline = Date.now() + Number(process.env["WAIT_MINUTES"] || 0) * 60_000;
+
 const repositories = readConfig(
   resolve(import.meta.dirname, "../repositories.json")
 ).filter(({ name }) => !owner || name.startsWith(`${owner}/`));
 
-const results = repositories.map(({ name }) => mergeRepository(name));
+let results = repositories.map(({ name }) => mergeRepository(name));
+
+while (
+  results.some(({ isWaiting }) => isWaiting) &&
+  Date.now() + RETRY_DELAY_MS < deadline
+) {
+  sleep(RETRY_DELAY_MS);
+  results = results.map((result) =>
+    result.isWaiting ? mergeRepository(result.repository) : result
+  );
+}
+
 const report = formatMergeReport(results, dryRun);
 
 console.info(report);
@@ -42,8 +56,9 @@ function mergeRepository(repository: string): MergeResult {
   const decision = decideMerge(pullRequest);
   const pullRequestUrl = pullRequest?.url;
 
-  if (decision.action === "skip") {
+  if (decision.action !== "merge") {
     return {
+      isWaiting: decision.action === "wait",
       merged: false,
       outcome: decision.reason,
       pullRequestUrl,
