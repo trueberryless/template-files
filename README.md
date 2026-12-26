@@ -85,11 +85,11 @@ Every other label is deleted only when no issue or pull request uses it. The one
 ## Commands
 
 ```shell
-pnpm check   # typecheck the sync scripts
-pnpm test    # unit tests
-pnpm sync    # sync one repository, needs GH_TOKEN and REPOSITORY (owner/name)
-pnpm labels  # sync the labels of every repository, needs GH_TOKEN or a gh login; OWNER, REPOSITORY and DRY_RUN=true are optional
-pnpm merge   # merge the open sync pull requests, needs GH_TOKEN; OWNER, DRY_RUN=true and MERGE_METHOD are optional
+pnpm check     # typecheck the sync scripts
+pnpm test      # unit tests
+pnpm sync      # sync one repository, needs GH_TOKEN and REPOSITORY (owner/name)
+pnpm labels    # sync the labels of every repository, needs GH_TOKEN or a gh login; OWNER, REPOSITORY and DRY_RUN=true are optional
+pnpm run merge # merge the open sync pull requests, needs GH_TOKEN; OWNER, DRY_RUN=true and MERGE_METHOD are optional
 ```
 
 ## License
