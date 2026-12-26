@@ -89,4 +89,4 @@ jobs:
           GH_TOKEN: ${{ steps.generate_token.outputs.token }}
           MERGE_METHOD: ${{ inputs.merge-method || 'squash' }}
           OWNER: ${{ matrix.owner }}
-        run: pnpm merge
+        run: pnpm run merge
