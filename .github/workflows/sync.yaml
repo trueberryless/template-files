@@ -4,22 +4,43 @@ on:
   push:
     branches: [main]
     paths:
+      - .changeset/**
       - package.json
       - repositories.json
       - sync/**
       - templates/**
   workflow_dispatch:
 
-concurrency:
-  group: sync
-
 permissions:
   contents: read
 
 jobs:
+  detect-release:
+    name: Detect release
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.release.outputs.released }}
+    steps:
+      - name: Checkout current repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Compare versions
+        id: release
+        run: node sync/release.ts
+
   changesets:
     name: Changesets
     runs-on: ubuntu-latest
+    concurrency:
+      group: changesets
     permissions:
       contents: write
       pull-requests: write
@@ -70,6 +91,8 @@ jobs:
 
   prepare-matrix:
     name: Prepare Matrix
+    needs: detect-release
+    if: github.event_name == 'workflow_dispatch' || (needs.detect-release.outputs.released == 'true' && vars.SYNC_ENABLED == 'true')
     runs-on: ubuntu-latest
     outputs:
       repositories: ${{ steps.matrix.outputs.repositories }}
@@ -90,7 +113,8 @@ jobs:
       fail-fast: false
       matrix:
         repository: ${{ fromJson(needs.prepare-matrix.outputs.repositories) }}
-    if: github.event_name == 'workflow_dispatch' || vars.SYNC_ENABLED == 'true'
+    concurrency:
+      group: sync-${{ matrix.repository }}
     uses: ./.github/workflows/sync-repository.yaml
     with:
       repository: ${{ matrix.repository }}
@@ -176,6 +200,7 @@ jobs:
         id: create_release
         with:
           tag: template-files@${{ steps.version.outputs.version }}
+          commit: ${{ github.sha }}
           makeLatest: true
           body: |
             ${{ steps.extract-changelog.outputs.markdown }}
