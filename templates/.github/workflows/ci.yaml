@@ -80,11 +80,11 @@ jobs:
         run: |
           base=$(git merge-base "origin/$GITHUB_BASE_REF" HEAD || true)
 
-          # Vitest only follows imports, so config, data and removed files need the full suite.
-          if [ -z "$base" ] || ! git diff --quiet --diff-filter=DR "$base" HEAD || ! git diff --quiet "$base" HEAD -- \
-            ':(glob)**/*.config.*' ':(glob)**/*.json' ':(glob)**/*.toml' \
-            ':(glob)**/*.yaml' ':(glob)**/*.yml' ':(glob)**/.*' \
-            ':(glob)**/__snapshots__/**' ':(glob)**/cassettes/**' ':(glob)**/fixtures/**'; then
+          # Vitest only follows imports, so anything but a change to source files needs the full suite.
+          if [ -z "$base" ] || ! git diff --quiet --diff-filter=DR "$base" HEAD ||
+            ! git diff --quiet "$base" HEAD -- '*.config.*' ':(glob)**/fixtures/**' ||
+            ! git diff --quiet "$base" HEAD -- . ':!.changeset/*.md' \
+              ':!*.astro' ':!*.css' ':!*.js' ':!*.jsx' ':!*.mjs' ':!*.mts' ':!*.ts' ':!*.tsx' ':!*.vue'; then
             echo "full=true" >> "$GITHUB_OUTPUT"
           elif ! pnpm test --changed "$base" --passWithNoTests=false 2>&1 | tee "$RUNNER_TEMP/affected.log"; then
             grep -qE 'No (affected )?test files found' "$RUNNER_TEMP/affected.log" || exit 1
