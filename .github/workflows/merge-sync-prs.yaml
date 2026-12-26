@@ -36,9 +36,9 @@ jobs:
     outputs:
       owners: ${{ steps.owners.outputs.owners }}
     steps:
-      - name: Wait for the checks of the sync pull requests
+      - name: Wait until the checks and autofix.ci have started
         if: github.event_name == 'workflow_run'
-        run: sleep 1200
+        run: sleep 300
 
       - name: Checkout current repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,4 +89,5 @@ jobs:
           GH_TOKEN: ${{ steps.generate_token.outputs.token }}
           MERGE_METHOD: ${{ inputs.merge-method || 'squash' }}
           OWNER: ${{ matrix.owner }}
+          WAIT_MINUTES: ${{ github.event_name == 'workflow_run' && 30 || 0 }}
         run: pnpm run merge

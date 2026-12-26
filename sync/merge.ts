@@ -32,16 +32,20 @@ export function decideMerge(
       };
     case "UNKNOWN":
       return {
-        action: "skip",
+        action: "wait",
         reason: "GitHub is still checking mergeability, run again shortly",
       };
   }
 
-  switch (getChecksState(pullRequest.statusCheckRollup ?? [])) {
+  const checks = pullRequest.statusCheckRollup ?? [];
+  if (checks.length === 0)
+    return { action: "wait", reason: "No checks have started yet" };
+
+  switch (getChecksState(checks)) {
     case "failing":
       return { action: "skip", reason: "Checks are failing" };
     case "pending":
-      return { action: "skip", reason: "Checks are still running" };
+      return { action: "wait", reason: "Checks are still running" };
   }
 
   return { action: "merge" };
@@ -101,9 +105,11 @@ export interface PullRequest {
 
 export type MergeDecision =
   | { action: "merge" }
-  | { action: "skip"; reason: string };
+  | { action: "skip" | "wait"; reason: string };
 
 export interface MergeResult {
+  /** Whether the pull request may become mergeable without anyone doing something. */
+  isWaiting?: boolean;
   merged: boolean;
   outcome: string;
   pullRequestUrl: string | undefined;

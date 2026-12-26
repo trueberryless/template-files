@@ -12,7 +12,9 @@ function pullRequest(overrides: Partial<PullRequest> = {}): PullRequest {
     isDraft: false,
     mergeable: "MERGEABLE",
     number: 1,
-    statusCheckRollup: [],
+    statusCheckRollup: [
+      { __typename: "CheckRun", conclusion: "SUCCESS", status: "COMPLETED" },
+    ],
     url: "https://github.com/owner/repo/pull/1",
     ...overrides,
   };
@@ -80,10 +82,23 @@ describe("decideMerge", () => {
     expect(decideMerge(pullRequest())).toEqual({ action: "merge" });
   });
 
-  test("merges when the rollup is missing", () => {
-    expect(decideMerge(pullRequest({ statusCheckRollup: null }))).toEqual({
-      action: "merge",
-    });
+  test.each([
+    [
+      pullRequest({ mergeable: "UNKNOWN" }),
+      "GitHub is still checking mergeability, run again shortly",
+    ],
+    [pullRequest({ statusCheckRollup: null }), "No checks have started yet"],
+    [pullRequest({ statusCheckRollup: [] }), "No checks have started yet"],
+    [
+      pullRequest({
+        statusCheckRollup: [
+          { __typename: "CheckRun", conclusion: null, status: "IN_PROGRESS" },
+        ],
+      }),
+      "Checks are still running",
+    ],
+  ])("waits %#", (input, reason) => {
+    expect(decideMerge(input)).toEqual({ action: "wait", reason });
   });
 
   test.each([
@@ -92,10 +107,6 @@ describe("decideMerge", () => {
     [
       pullRequest({ mergeable: "CONFLICTING" }),
       "Merge conflict, run “Sync one repository” to recreate it",
-    ],
-    [
-      pullRequest({ mergeable: "UNKNOWN" }),
-      "GitHub is still checking mergeability, run again shortly",
     ],
     [
       pullRequest({
@@ -108,14 +119,6 @@ describe("decideMerge", () => {
         ],
       }),
       "Checks are failing",
-    ],
-    [
-      pullRequest({
-        statusCheckRollup: [
-          { __typename: "CheckRun", conclusion: null, status: "IN_PROGRESS" },
-        ],
-      }),
-      "Checks are still running",
     ],
   ])("skips %#", (input, reason) => {
     expect(decideMerge(input)).toEqual({ action: "skip", reason });
