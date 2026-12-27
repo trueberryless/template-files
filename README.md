@@ -52,6 +52,15 @@ Every repository gets [`.node-version`](./templates/.node-version), the single p
 
 `pnpm sync:dry` applies every repository's sync to a temporary copy without pushing, lists the changed files and fails on any version downgrade. It copies the clones in `REPOSITORIES_DIR` without touching them and clones the others from GitHub. `--apply-dir <dir>` keeps the copies, and `--check` also installs each copy and runs its `check`, `lint`, `test` and `build` scripts.
 
+### Release pull requests
+
+The publish workflow of a plugin opens its release pull request as the GitHub App, because GitHub holds back the checks of pull requests that the default token opens. Every plugin therefore needs the `BOT_APP_ID` and `BOT_PRIVATE_KEY` secrets before its first sync:
+
+```bash
+gh secret set BOT_APP_ID --repo <owner/name> --body <app-id>
+gh secret set BOT_PRIVATE_KEY --repo <owner/name> < <private-key>.pem
+```
+
 ## Workflows
 
 1. A push to `main` with a changeset opens or updates the release pull request.

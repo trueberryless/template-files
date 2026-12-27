@@ -50,11 +50,6 @@ function getCommonOperations(
       ".github/workflows/labeler.yaml",
       props
     ),
-    copy(
-      ".github/workflows/welcome-bot.yaml",
-      ".github/workflows/welcome-bot.yaml",
-      props
-    ),
     copy("LICENSE", "LICENSE", props),
     addMissingLines(".gitignore/Node.gitignore", ".gitignore", props),
     ...(isOxfmt
@@ -75,6 +70,7 @@ function getCommonOperations(
     remove(".github/FUNDING.yml"),
     remove(".github/renovate.json5"),
     remove(".github/workflows/tangle.yaml"),
+    remove(".github/workflows/welcome-bot.yaml"),
     remove(".nvmrc"),
     replaceTsx(PACKAGE_JSON),
   ];
