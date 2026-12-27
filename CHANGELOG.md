@@ -1,5 +1,13 @@
 # template-files
 
+## 0.26.0
+
+### Minor Changes
+
+- [#435](https://github.com/trueberryless/template-files/pull/435) [`99838ca`](https://github.com/trueberryless/template-files/commit/99838ca9b02eeff56b8409b877d472ebea3e88af) Thanks [@trueberryless](https://github.com/trueberryless)! - Opens the release pull requests of plugins as the GitHub App, so their checks start without an approval. Every plugin needs the `BOT_APP_ID` and `BOT_PRIVATE_KEY` secrets.
+
+- [#435](https://github.com/trueberryless/template-files/pull/435) [`99838ca`](https://github.com/trueberryless/template-files/commit/99838ca9b02eeff56b8409b877d472ebea3e88af) Thanks [@trueberryless](https://github.com/trueberryless)! - Removes the WelcomeBot workflow from every repository, because GitHub blocks its `pull_request_target` trigger by default.
+
 ## 0.25.0
 
 ### Minor Changes
