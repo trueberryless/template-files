@@ -246,7 +246,7 @@
     {
       "name": "trueberryless/awesome-awesome",
       "preset": "plugin",
-      "homepage": "https://github.com/trueberryless/awesome-awesome",
+      "homepage": "https://awesome-awesome-awesome.netlify.app/",
       "skip": [".changeset/config.json"]
     },
     {
