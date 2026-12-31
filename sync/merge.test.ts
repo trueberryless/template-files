@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  type Check,
   decideMerge,
   formatMergeReport,
   getChecksState,
@@ -13,7 +14,12 @@ function pullRequest(overrides: Partial<PullRequest> = {}): PullRequest {
     mergeable: "MERGEABLE",
     number: 1,
     statusCheckRollup: [
-      { __typename: "CheckRun", conclusion: "SUCCESS", status: "COMPLETED" },
+      {
+        __typename: "CheckRun",
+        conclusion: "SUCCESS",
+        name: "CI",
+        status: "COMPLETED",
+      },
     ],
     url: "https://github.com/owner/repo/pull/1",
     ...overrides,
@@ -80,6 +86,32 @@ describe("getChecksState", () => {
 describe("decideMerge", () => {
   test("merges a mergeable pull request with passing checks", () => {
     expect(decideMerge(pullRequest())).toEqual({ action: "merge" });
+  });
+
+  test.each<[string, Check]>([
+    [
+      "only other checks have passed",
+      {
+        __typename: "CheckRun",
+        conclusion: "SUCCESS",
+        name: "autofix",
+        status: "COMPLETED",
+      },
+    ],
+    [
+      "the CI check was skipped",
+      {
+        __typename: "CheckRun",
+        conclusion: "SKIPPED",
+        name: "CI",
+        status: "COMPLETED",
+      },
+    ],
+  ])("waits when %s", (_, check) => {
+    expect(decideMerge(pullRequest({ statusCheckRollup: [check] }))).toEqual({
+      action: "wait",
+      reason: "The CI check has not passed yet",
+    });
   });
 
   test.each([
