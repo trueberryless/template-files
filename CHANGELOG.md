@@ -1,5 +1,17 @@
 # template-files
 
+## 0.26.1
+
+### Patch Changes
+
+- [#443](https://github.com/trueberryless/template-files/pull/443) [`d30ff75`](https://github.com/trueberryless/template-files/commit/d30ff754b5da1c47046e38815709714aa15d0803) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes sync pull requests without a `CI` check. The CI workflow now runs on every pull request, not only on those that change files it uses.
+
+- [#443](https://github.com/trueberryless/template-files/pull/443) [`d30ff75`](https://github.com/trueberryless/template-files/commit/d30ff754b5da1c47046e38815709714aa15d0803) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes the publish workflow of plugins, which published to npm without waiting for the CI checks and could leave a version without its GitHub release. A running publish is no longer cancelled, and a missing release of the current version is created on the next push.
+
+- [#443](https://github.com/trueberryless/template-files/pull/443) [`d30ff75`](https://github.com/trueberryless/template-files/commit/d30ff754b5da1c47046e38815709714aa15d0803) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes the GitHub release of a version being skipped when a repository fails to sync.
+
+- [#443](https://github.com/trueberryless/template-files/pull/443) [`d30ff75`](https://github.com/trueberryless/template-files/commit/d30ff754b5da1c47046e38815709714aa15d0803) Thanks [@trueberryless](https://github.com/trueberryless)! - Fixes sync pull requests merging before CI started. A sync pull request now only merges once its check named `CI` passed.
+
 ## 0.26.0
 
 ### Minor Changes
