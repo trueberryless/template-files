@@ -1,5 +1,7 @@
 export const MERGE_METHODS = ["squash", "merge", "rebase"] as const;
 
+const REQUIRED_CHECK = "CI";
+
 const FAILED_CONCLUSIONS = new Set([
   "ACTION_REQUIRED",
   "CANCELLED",
@@ -48,6 +50,13 @@ export function decideMerge(
       return { action: "wait", reason: "Checks are still running" };
   }
 
+  // The `CI` job only shows up once the jobs it needs have finished.
+  if (!checks.some(hasPassedRequired))
+    return {
+      action: "wait",
+      reason: `The ${REQUIRED_CHECK} check has not passed yet`,
+    };
+
   return { action: "merge" };
 }
 
@@ -78,6 +87,10 @@ function isFailed(check: Check) {
     : FAILED_STATES.has(check.state ?? "");
 }
 
+function hasPassedRequired({ conclusion, name }: Check) {
+  return name === REQUIRED_CHECK && conclusion === "SUCCESS";
+}
+
 function isPending(check: Check) {
   return check.__typename === "CheckRun"
     ? check.status !== "COMPLETED"
@@ -91,6 +104,7 @@ export type ChecksState = "failing" | "passing" | "pending";
 export interface Check {
   __typename: "CheckRun" | "StatusContext";
   conclusion?: string | null;
+  name?: string;
   state?: string | null;
   status?: string | null;
 }

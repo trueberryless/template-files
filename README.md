@@ -61,6 +61,8 @@ gh secret set BOT_APP_ID --repo <owner/name> --body <app-id>
 gh secret set BOT_PRIVATE_KEY --repo <owner/name> < <private-key>.pem
 ```
 
+Before it publishes a new version to npm, the workflow runs the CI workflow of the repository.
+
 ## Workflows
 
 1. A push to `main` with a changeset opens or updates the release pull request.
@@ -72,7 +74,7 @@ gh secret set BOT_PRIVATE_KEY --repo <owner/name> < <private-key>.pem
 | [Update Template Files Across Repos](./.github/workflows/sync.yaml) | a change to `.changeset/`, `templates/`, `sync/`, `repositories.json` or `package.json` on `main`, or by hand | Opens or updates the release pull request. When that is merged, or when started by hand, it also syncs every repository, writes a report and publishes a GitHub release for a new version. A merged release only syncs while the repository variable `SYNC_ENABLED` is `true` |
 | [Weekly changeset](./.github/workflows/weekly-changeset.yaml) | every Monday, or by hand | Commits a patch changeset to `main` when files changed since the last release and no changeset is pending |
 | [Sync one repository](./.github/workflows/sync-repository.yaml)    | by hand, with the repository (`owner/name`)               | Syncs a single repository again, for example after a merge conflict. The pull request is recreated from the current default branch                                    |
-| [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | every day, after a sync, or by hand, optionally as a dry run and with a merge method | Squash-merges every open sync pull request that is mergeable and whose checks all passed, and lists why the others were skipped. After a sync, it merges each one as soon as its checks pass and stops waiting after half an hour                                       |
+| [Merge sync pull requests](./.github/workflows/merge-sync-prs.yaml) | every day, after a sync, or by hand, optionally as a dry run and with a merge method | Squash-merges every open sync pull request that is mergeable, has a passing check named `CI` and no failing or running ones, and lists why the others were skipped. After a sync, it merges each one as soon as its checks pass and stops waiting after half an hour                                       |
 | [Sync labels](./.github/workflows/sync-labels.yaml) | a change to `labels.json` on `main`, every Monday, or by hand | Applies `labels.json` to every repository of the owner that is neither archived nor a fork. See [Labels](#labels) |
 | [Sync settings](./.github/workflows/sync-settings.yaml) | every Monday, or by hand, optionally as a dry run | Turns on "Automatically delete head branches" in every repository of the owner that is neither archived nor a fork |
 | [Mirror to Tangled](./.github/workflows/mirror.yaml) | every hour, or by hand | Pushes the default branch and the tags of every public repository that exists on Tangled. See [Tangled mirror](#tangled-mirror) |

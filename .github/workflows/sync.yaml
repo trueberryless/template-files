@@ -166,6 +166,8 @@ jobs:
   release:
     name: Release
     needs: [sync, summarize]
+    # A repository that fails to sync must not hold back the release.
+    if: ${{ !cancelled() && needs.summarize.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
