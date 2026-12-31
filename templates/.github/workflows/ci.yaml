@@ -19,12 +19,14 @@ on:
   pull_request:
     branches: [<%= branchName %>]
   merge_group:
+  workflow_call:
   workflow_dispatch:
   schedule:
     - cron: "17 4 * * 1"
 
+# In a called workflow `github.workflow` is the caller, so its run and the push run don't cancel each other.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

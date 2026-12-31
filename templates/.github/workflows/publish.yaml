@@ -5,36 +5,15 @@ on:
     branches: [<%= branchName %>]
   workflow_dispatch:
 
-# Automatically cancel in-progress actions on the same branch
+# A cancelled run could publish a version without creating its release.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request_target' && github.head_ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   IMAGE_NAME: <%= repositoryName %>
 
 jobs:
-  changes:
-    name: Filter
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    outputs:
-      package: ${{ steps.filter.outputs.package }}
-    steps:
-      - name: Check out the repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: filter
-        with:
-          filters: |
-            package:
-              - 'packages/<%= packageDirectory %>/**'
-
   changesets:
     name: Changesets
     runs-on: ubuntu-latest
@@ -129,8 +108,16 @@ jobs:
             exit 1
           fi
 
+  checks:
+    name: Checks
+    needs: image-tag
+    if: needs.image-tag.outputs.is-published == 'false'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yaml
+
   publish:
-    needs: [changes, image-tag]
+    needs: [image-tag, checks]
     if: needs.image-tag.outputs.is-published == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -162,6 +149,8 @@ jobs:
   release:
     name: Release
     needs: [image-tag, publish]
+    # `publish` is skipped for a version that is on npm, which may still lack its release.
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.image-tag.outputs.is-published == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

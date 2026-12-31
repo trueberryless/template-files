@@ -61,6 +61,8 @@ gh secret set BOT_APP_ID --repo <owner/name> --body <app-id>
 gh secret set BOT_PRIVATE_KEY --repo <owner/name> < <private-key>.pem
 ```
 
+Before it publishes a new version to npm, the workflow runs the CI workflow of the repository.
+
 ## Workflows
 
 1. A push to `main` with a changeset opens or updates the release pull request.
